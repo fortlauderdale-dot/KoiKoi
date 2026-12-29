@@ -61,6 +61,8 @@ main{max-width:1180px;margin:0 auto;padding:0 20px 24px}
 .set small{display:block;font-size:12px}.pics{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}.pics .face{width:32px;height:51px}
 .credit{font-size:11px;opacity:.7}
 dialog[open] .row:last-child{position:sticky;bottom:-20px;background:var(--card);padding:10px 0;margin-bottom:-10px}
+header{position:relative}#season{position:absolute;right:20px;top:100%;line-height:0;border:2px solid var(--line);border-radius:5px;background:var(--card);padding:1px;z-index:2}
+#season[hidden]{display:none}#season .face{width:34px;height:54px}
 .tip{outline:4px dashed var(--gold);outline-offset:5px}
 .ex{display:flex;gap:8px;justify-content:center;margin:10px 0}.ex .card{cursor:default}
 dialog{background:var(--card);color:var(--line);border:3px solid var(--line);border-radius:12px;max-width:520px;padding:20px 24px}
@@ -75,7 +77,7 @@ table{border-collapse:collapse;width:100%}td{padding:3px 6px;border-bottom:1px s
 @media (pointer:coarse) and (max-width:600px),(pointer:coarse) and (max-height:500px){
 body{min-width:0;font-size:13px;-webkit-text-size-adjust:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 button{touch-action:manipulation;padding:6px 8px;color:var(--ink)}
-header{flex-wrap:wrap;gap:4px 8px;padding:0 8px 4px}header b{font-size:14px}header button{order:-2}header .sp{order:-1;flex-basis:100%;height:0}
+header{flex-wrap:wrap;gap:4px 8px;padding:0 8px 4px}#score{max-width:calc(100% - 44px)}#season{right:8px;top:auto;bottom:4px}#season .face{width:28px;height:45px}header b{font-size:14px}header button{order:-2}header .sp{order:-1;flex-basis:100%;height:0}
 header button{flex:1;font-size:12px;padding:6px 2px;white-space:nowrap}
 main{padding:0 6px 12px}.zone{margin:4px 0}.row{gap:5px}
 #ohand{display:none}
@@ -109,12 +111,12 @@ dialog .row{flex-wrap:wrap}textarea{height:180px}
 }
 /* sideways: size the cards from the height instead */
 @media (pointer:coarse) and (max-height:500px){
-header .sp{order:0;flex-basis:auto;flex:1}header button{order:0;flex:0 0 auto;padding:4px 8px}
+#season{position:static}header .sp{order:0;flex-basis:auto;flex:1}header button{order:0;flex:0 0 auto;padding:4px 8px}
 .card{--w:56px}#hand{grid-template-columns:repeat(8,auto)}#hand .card{--w:66px}
 #field{min-height:104px}#drawn{width:56px}
 }
 </style></head><body>
-<header><b id="round"></b><span id="score"></span><span class="sp"></span>
+<header><b id="round"></b><span id="score"></span><span id="season" hidden></span><span class="sp"></span>
 <button id="bSound">Sound on</button><button id="bLearn">Learn</button><button id="bYaku">Points</button><button id="bLog" hidden>Log</button><button id="bCopy">Copy</button><button id="bNew">New game</button></header>
 <main>
 <div class="zone row" id="ohand"></div>
@@ -408,6 +410,8 @@ function piles(n,cap){fill(n,[["C","Junk"],["R","Ribbons"],["A","Variety"],["B",
 function render(){
  $("round").textContent=G.learn?`Practice ${G.round} of 3  ·  ${["Matching","Koi koi","Full rules"][G.round-1]}`:`Round ${G.round} of ${rounds()}  ·  Season: ${MONTHS[G.round-1]}`;
  $("bLearn").textContent=G.learn?"Exit practice":"Learn";
+ const sn=$("season");sn.hidden=stage()!==3;
+ if(!sn.hidden){sn.title=`Season: ${MONTHS[G.round-1]}`;sn.innerHTML=face(CARDS[(G.round-1)*4+3])}
  $("score").textContent=`You ${G.scores[0]}  ·  Computer ${G.scores[1]}${G.learn?"":`  ·  Lifetime ${signed(life)}`}${G.koi[0]?"  ·  You called koi koi":""}${G.koi[1]?"  ·  Computer called koi koi":""}`;
  fill($("ohand"),G.hand[1].map(()=>el(null,"mini")));
  piles($("ocap"),G.cap[1]);piles($("mcap"),G.cap[0]);
