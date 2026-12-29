@@ -55,7 +55,7 @@ main{max-width:1180px;margin:0 auto;padding:0 20px 24px}
 .card.red{box-shadow:0 0 0 4px #ff6b5e,0 0 18px 6px #ff6b5e}
 .badge{position:fixed;z-index:9;pointer-events:none;background:var(--gold);color:var(--line);font-weight:700;font-size:17px;padding:2px 12px;border-radius:20px;transform:translate(-50%,-100%);white-space:nowrap}
 .badge.cpu{background:#ff6b5e;color:#fff}
-.table.cpu{box-shadow:inset 0 0 0 3px #ff6b5e}
+.table.cpu{box-shadow:inset 0 0 0 3px #ff6b5e}.table.you{box-shadow:inset 0 0 0 3px #4da3ff}
 #status.you{color:var(--gold);font-weight:700}#status.cpu{color:#ff9a90;font-weight:700}
 .set{padding:6px 0;border-bottom:1px solid #0002}.set>div:first-child{display:flex;justify-content:space-between;gap:16px}
 .set small{display:block;font-size:12px}.pics{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}.pics .face{width:32px;height:51px}
@@ -80,22 +80,30 @@ button{touch-action:manipulation;padding:6px 8px;color:var(--ink)}
 header{flex-wrap:wrap;gap:4px 8px;padding:0 8px 4px}#score{max-width:calc(100% - 44px)}#season{right:8px;top:auto;bottom:4px}#season .face{width:28px;height:45px}header b{font-size:14px}header button{order:-2}header .sp{order:-1;flex-basis:100%;height:0}
 header button{flex:1;font-size:12px;padding:6px 2px;white-space:nowrap}
 main{padding:0 6px 12px}.zone{margin:4px 0}.row{gap:5px}
-#ohand{display:none}
 .card{--w:calc((100vw - 64px)/6);width:var(--w);height:auto;border-width:2px;border-radius:5px;padding:1px;gap:1px;font-size:8px}
 .card .m{font-size:8px;max-width:100%;overflow:hidden}.card .mn{display:none}
 .card .face{width:calc(var(--w) - 10px);height:calc((var(--w) - 10px)*1.6)}
 .card .t{font-size:8px;line-height:11px;white-space:nowrap;overflow:hidden;letter-spacing:-.2px}
-.card .nm{display:block;font-size:8px;line-height:9px;margin:0;white-space:nowrap;letter-spacing:-.2px}
+.card .nm{display:none}
+#hand .card{height:calc((var(--w) - 10px)*1.6 + 31px)}
 .card.back{height:calc(var(--w)*1.7)}
 .pick:hover{transform:none}.sel,.sel:hover{transform:translateY(-6px)}
 #hand{display:grid;grid-template-columns:repeat(4,auto);justify-content:center;gap:9px 10px;min-height:0;padding-top:10px}
-#hand .card{--w:calc((100vw - 90px)/4.7)}
+#hand .card{--w:calc((100vw - 90px)/5.6)}
 #hand{gap:8px 14px;align-items:start}
 #hand .mn{display:inline}#hand .t,#hand .nm{font-size:9px}#hand .m{font-size:8px;letter-spacing:-.6px;overflow:visible}
-.table{padding:6px;gap:8px;border-radius:10px;align-items:flex-start}
-#field{min-height:calc((100vw - 64px)/6*3.5);gap:5px}
-#drawn{width:calc((100vw - 64px)/6);gap:5px}
-#status{min-height:24px;padding:2px 0;font-size:13px;gap:8px}
+/* the table is two rows of six fixed spots, so nothing around it moves */
+body{--f:calc((100vw - 62px)/7);--fh:calc((var(--f) - 10px)*1.6 + 29px)}
+#ohand{display:flex;justify-content:center;gap:4px;height:30px;min-height:0;margin:2px 0;flex-wrap:nowrap}
+#ohand .card{--w:19px;width:19px;height:29px;border-width:1px;border-radius:3px;padding:0;margin:0}
+#ocap>div>div{min-height:82px;align-content:flex-start}
+#score{width:calc(100% - 44px);height:2.7em;overflow:hidden;line-height:1.35;font-size:12px}
+.table{padding:6px;gap:6px;border-radius:10px;align-items:flex-start}
+#field{display:grid;flex:none;grid-template-columns:repeat(6,var(--f));grid-auto-rows:var(--fh);gap:5px;min-height:calc(var(--fh)*2 + 5px);align-content:start;justify-content:start}
+#field .card,.card.ghost{--w:var(--f);height:var(--fh)}
+.card.mid .m{font-size:6.5px}
+#drawn{width:var(--f);gap:5px}#drawn .card.back{--w:var(--f);height:var(--fh)}
+#status{min-height:18px;height:18px;padding:0;font-size:13px;gap:8px}#status:has(button){height:auto}
 #status button{padding:8px 18px}
 #coach{padding:6px 8px;font-size:13px}#coach small{font-size:11px}
 .pile{grid-template-columns:1.6fr 1.2fr 1.2fr 1fr;gap:4px}
@@ -113,8 +121,29 @@ dialog .row{flex-wrap:wrap}textarea{height:180px}
 @media (pointer:coarse) and (max-height:500px){
 #season{position:static}header .sp{order:0;flex-basis:auto;flex:1}header button{order:0;flex:0 0 auto;padding:4px 8px}
 .card{--w:56px}#hand{grid-template-columns:repeat(8,auto)}#hand .card{--w:66px}
-#field{min-height:104px}#drawn{width:56px}
+body{--f:56px}#field{grid-template-columns:repeat(9,var(--f));min-height:var(--fh)}#ocap>div>div{min-height:40px}
 }
+#hand .card.spark{position:relative}
+.sparks{position:absolute;inset:0;pointer-events:none;z-index:3}
+.sparks i{position:absolute;font-style:normal;font-size:15px;line-height:1;color:#fff6b0;text-shadow:0 0 4px #ffb800,0 0 9px #ffb800,0 0 2px #7a4b00;animation:twinkle 1.3s ease-in-out infinite}
+.sparks i:nth-child(1){left:-6px;top:-7px}.sparks i:nth-child(2){right:-6px;top:24%;animation-delay:.3s;font-size:19px}
+.sparks i:nth-child(3){left:16%;top:46%;animation-delay:.6s}.sparks i:nth-child(4){right:6%;bottom:10%;animation-delay:.9s;font-size:12px}
+.sparks i:nth-child(5){left:-5px;bottom:-4px;animation-delay:.45s;font-size:18px}
+@keyframes twinkle{0%,100%{opacity:0;transform:scale(.3) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(45deg)}}
+#field{display:grid;grid-template-columns:repeat(6,auto);grid-auto-rows:158px;gap:8px;justify-content:start;align-content:start}
+@media (pointer:coarse) and (max-width:600px){#field{grid-template-columns:repeat(6,var(--f));grid-auto-rows:var(--fh);gap:5px}#drawn .card{height:var(--fh)}}
+@media (pointer:coarse) and (max-height:500px){#field{grid-template-columns:repeat(9,var(--f));grid-auto-rows:auto;gap:5px}}
+.levels{display:flex;gap:8px;margin-top:6px}.levels button{flex:1}dialog .levels button.go{background:var(--gold)}
+#status.near{display:block;font-size:12px;font-weight:600;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#status.near.you{color:#7fc0ff}#status.near.cpu{color:#ff9a90}
+.set{display:flex;align-items:center;gap:8px;padding:2px 0}.set>div.info:first-child{display:block;flex:0 0 132px;font-size:13px;line-height:15px}
+.set b span{margin-left:4px;background:var(--gold);border-radius:8px;padding:0 6px}.set small{font-size:10px;line-height:12px}
+.set .pics{flex:1;min-width:0;flex-wrap:nowrap;margin:0;gap:0}.set .pics i{flex:0 1 29px;min-width:0}.set .pics i:last-child{flex:0 0 23px}
+.set .pics .face{width:23px;height:36px}
+@media (pointer:coarse) and (max-width:600px){dialog{width:96vw;max-height:92vh;padding:10px}.set>div.info:first-child{flex-basis:118px;font-size:12px}.card .t{font-size:7px;letter-spacing:-.4px}.card.mid .m{font-size:6px;letter-spacing:-.3px}#hand .m{font-size:7px;letter-spacing:-.6px}}
+@media (pointer:fine){#ohand{min-height:62px}header{min-height:76px;box-sizing:border-box}}
+@media (pointer:fine){#ocap>div>div:has(>:nth-child(9))>:nth-child(n+2){margin-left:-30px}}
+@media (pointer:coarse) and (max-width:600px){dialog h2{margin-bottom:4px}}
 </style></head><body>
 <header><b id="round"></b><span id="score"></span><span id="season" hidden></span><span class="sp"></span>
 <button id="bSound">Sound on</button><button id="bLearn">Learn</button><button id="bYaku">Points</button><button id="bLog" hidden>Log</button><button id="bCopy">Copy</button><button id="bNew">New game</button></header>
@@ -181,17 +210,26 @@ function bank(){
 function chooseGame(){
  if(G.learn)return modal("Start practice over?","",[["Cancel",resume],["Start over",()=>{token++;newGame(3,true)},true]],true);
  const pick=n=>[`${n} rounds`,()=>{token++;newGame(n)},n===6];
- modal("New game",G.over&&G.round===rounds()?"":"The game in progress will not count toward lifetime points.",[["Cancel",resume],pick(3),pick(6),pick(9),pick(12)],true);
+ modal("New game",(G.over&&G.round===rounds()?"":"<p>The game in progress will not count toward lifetime points.</p>")+`<b>Difficulty</b><div class="levels">${LEVELS.map((n,i)=>`<button id="lv${i}"${i===level?' class="go"':""}>${n}</button>`).join("")}</div><p><b>Rounds</b></p>`,[["Cancel",resume],pick(3),pick(6),pick(9),pick(12)],true);
+ LEVELS.forEach((n,i)=>{const b=$("lv"+i);if(b)b.onclick=()=>{level=i;try{localStorage.setItem("koikoi-level",i)}catch(e){}LEVELS.forEach((_,j)=>$("lv"+j).className=j===i?"go":"")}});
 }
-function newGame(total=6,learn=false){clearFx();copied=null;try{localStorage.removeItem(CK)}catch(e){}G={round:1,total,learn,scores:[0,0],dealer:learn?0:Math.random()<.5?0:1,log:[],results:[]};deal()}
+function newGame(total=6,learn=false){clearFx();copied=null;try{localStorage.removeItem(CK)}catch(e){}G={round:1,total,learn,level,scores:[0,0],dealer:learn?0:Math.random()<.5?0:1,log:[],results:[]};deal()}
 function deal(){
  let d;do{d=[...Array(48).keys()];for(let i=47;i;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
   var h=[d.splice(0,8),d.splice(0,8)],f=d.splice(0,8);
  }while([f,h[0],h[1]].some(z=>MONTHS.some((_,m)=>z.filter(i=>CARDS[i].m===m).length===4)));
- Object.assign(G,{deck:d,hand:h,field:f,cap:[[],[]],best:[0,0],koi:[false,false],turn:G.dealer,drawn:null,over:false,turnMoves:[],fresh:[],tone:"",after:null,msg:G.dealer===0?"You go first.":"Computer goes first."});
+ Object.assign(G,{deck:d,hand:h,field:f,cap:[[],[]],best:[0,0],koi:[false,false],turn:G.dealer,drawn:null,over:false,turnMoves:[],fresh:[],tone:"",after:null,msg:""});
  log(`${who(G.dealer)} deals first. Your hand: ${h[0].map(label).join(", ")}. Field: ${f.map(label).join(", ")}`);
- clearFx();sel=choose=null;busy=false;sortAll();save();render();next();
+ clearFx();sel=choose=null;busy=false;G.slots=[];sortAll();save();render();next();
 }
+// each table card keeps its spot; a taken card leaves a gap for the next one dropped
+function layout(){
+ const s=(G.slots||[]).map(c=>G.field.includes(c)?c:null);
+ for(const c of G.field)if(!s.includes(c)){const gap=s.indexOf(null);if(gap<0)s.push(c);else s[gap]=c}
+ while(s.length&&s[s.length-1]===null)s.pop();
+ return G.slots=s;
+}
+function gap(){const e=el(0,"mid");e.style.visibility="hidden";e.title="";return e}
 function sortAll(){G.hand[0].sort((a,b)=>a-b)}
 const matches=id=>G.field.filter(f=>CARDS[f].m===CARDS[id].m);
 // place a card against the field; pick = chosen field card when two match
@@ -257,10 +295,10 @@ function ghost(id,cls,from,to,ms){
 async function move(p,id,pick,from){
  if(!document.body)return;
  const t=token,m=matches(id),take=m.length===2?[pick]:m,color=p?"red":"gold";
- const field=$("field"),nodes=take.map(c=>field.children[G.field.indexOf(c)]);
+ const field=$("field"),nodes=take.map(c=>field.children[G.slots.indexOf(c)]);
  let to;
  if(take.length){const r=rect(nodes[0]);to={left:r.left+r.width*.35,top:r.top+r.height*.14,width:r.width}}
- else{const slot=el(id,"mid");slot.style.visibility="hidden";field.append(slot);to=rect(slot)}
+ else{const open=G.slots.indexOf(null),slot=el(id,"mid");slot.style.visibility="hidden";if(open<0)field.append(slot);else field.replaceChild(slot,field.children[open]);to=rect(slot)}
  const card=ghost(id,color,from,to,380);
  await pause(380);if(t!==token)return;
  sfx("clack");
@@ -305,7 +343,7 @@ async function endDraw(p,card,pick){
  sortAll();render();check(p);
 }
 // whose turn it is, and what is happening
-function say(p,msg){G.tone=p?"cpu":"you";G.msg=msg;render()}
+function say(p){G.tone=p?"cpu":"you";G.msg="";render()}
 function check(p){
  const pts=total(G.cap[p]),out=!G.hand[p].length;
  if(pts>G.best[p]){
@@ -313,9 +351,8 @@ function check(p){
   if(out||stage()===1)return stop(p);
   if(p===1){
    const left=G.hand[1].length,close=near(0);
-   // bank it when going on is a poor bet, otherwise push for more
-   if(stage()<3||G.koi[0]||left<=2||pts>=7||(pts>=5&&(close||left<5))||(close&&left<4))return stop(1);
-   G.koi[1]=true;log("Computer calls koi koi");G.msg="Computer calls koi koi.";
+   if(takesPoints(1,G.learn?1:G.level??1,pts))return stop(1);
+   G.koi[1]=true;log("Computer calls koi koi");
   }else{render();return askKoi()}
  }
  pass();
@@ -333,6 +370,125 @@ function stop(p){
  sfx("win");
  G.scores[p]+=pts;G.over=true;G.dealer=p;G.result={winner:p,pts,text:notes.join("<br>")};
  log(`${who(p)} ${p===0?"stop":"stops"} for ${pts} (${notes.join("; ")})`);busy=false;save();bank();render();showResult();
+}
+const LEVELS=["Beginner","Intermediate","Advanced"];
+let level=1;try{const v=localStorage.getItem("koikoi-level");if(v!==null)level=+v}catch(e){}
+// how much one card helps a player toward a set they can still finish
+function need(id,p){
+ const c=CARDS[id],mine=G.cap[p].map(i=>CARDS[i]),theirs=G.cap[1-p].map(i=>CARDS[i]),n=t=>mine.filter(x=>x.t===t).length;
+ let v=0;
+ for(const set of [["Boar","Deer","Butterflies"],["Curtain","Sake cup"],["Moon","Sake cup"]]){
+  if(!set.includes(c.name)||theirs.some(x=>set.includes(x.name)))continue;
+  v+=4+10*mine.filter(x=>set.includes(x.name)).length/(set.length-1);
+ }
+ for(const nm of ["Poetry ribbon","Purple ribbon"])if(c.name===nm&&!theirs.some(x=>x.name===nm))v+=3+5*mine.filter(x=>x.name===nm).length;
+ if(c.t==="B")v+=4+5*n("B");
+ if(c.t==="A")v+=Math.max(0,n("A")-1)*3;
+ if(c.t==="R")v+=Math.max(0,n("R")-1)*3;
+ if(c.t==="C")v+=Math.max(0,n("C")-4)*1.5;
+ return v;
+}
+// uses only what that player can see: never the other hand or the deck
+function advancedMove(p){
+ const hand=G.hand[p],o=1-p,seen=new Set([...hand,...G.field,...G.cap[0],...G.cap[1]]);
+ const hidden=CARDS.filter(c=>!seen.has(c.id)),N=hidden.length,h=G.hand[o].length;
+ // chance the other player holds at least one of k unseen cards
+ const holds=k=>{let miss=1;for(let i=0;i<h;i++)miss*=Math.max(0,N-k-i)/(N-i);return 1-miss};
+ const gain=(q,cards)=>total([...G.cap[q],...cards])-total(G.cap[q]);
+ const worth=c=>value(c)*.6+need(c,p)+need(c,o)*.8;
+ let best=null;
+ for(const id of hand){
+  const m=matches(id),month=CARDS[id].m,k=hidden.filter(c=>c.m===month).length,mine=hand.filter(x=>CARDS[x].m===month).length;
+  for(const pick of (m.length===2?m:[null])){
+   const got=m.length===2?[pick]:m,left=G.field.filter(f=>!got.includes(f));
+   if(!m.length)left.push(id);
+   let s=0;
+   if(m.length){
+    s=18+worth(id)+got.reduce((a,c)=>a+worth(c),0)+gain(p,[id,...got])*30;
+    // no need to hurry for a card nobody else can take
+    if(mine>=2&&k===0)s-=14;
+    else s+=holds(k)*6;
+   }else s=-worth(id)*.3+(mine>=2&&k===0?5:0);
+   // what stays on the table is what the other player can take
+   for(const month2 of new Set(left.map(f=>CARDS[f].m))){
+    const cards=left.filter(f=>CARDS[f].m===month2),k2=hidden.filter(c=>c.m===month2).length;
+    if(!k2)continue;
+    const danger=Math.max(...cards.map(c=>need(c,o)+value(c)*.3+gain(o,[c])*20));
+    s-=holds(k2)*danger*.7;
+   }
+   if(!best||s>best.s)best={id,pick,s};
+  }
+ }
+ return best;
+}
+// Advanced plays each choice out many times, dealing the cards it can't see at random
+let SAMPLES=220;
+function playOut(S,p){
+ const put=(c,q)=>{const m=S.f.filter(x=>CARDS[x].m===CARDS[c].m);if(!m.length)return S.f.push(c);const t=m.length===2?[bestOf(m)]:m;S.f=S.f.filter(x=>!t.includes(x));S.c[q].push(c,...t)};
+ let hit=()=>{const pts=total(S.c[p]);if(pts<=S.best[p])return null;S.best[p]=pts;let x=pts;if(x>=7&&stage()===3)x*=2;if(S.koi[1-p])x*=2;return x};
+ return {put,score:hit};
+}
+// finishes the round from a position; returns points as seen by player "me"
+function finish(S,turn,me){
+ for(let n=0;n<24&&(S.h[0].length||S.h[1].length);n++){
+  const p=turn,h=S.h[p];
+  if(h.length){
+   let k=0,top=-1e9;
+   for(let i=0;i<h.length;i++){let v=-value(h[i]);for(const f of S.f)if(CARDS[f].m===CARDS[h[i]].m)v=Math.max(v,value(h[i])+value(f)+20);if(v>top){top=v;k=i}}
+   const o=playOut(S,p);o.put(h.splice(k,1)[0],p);if(S.d.length)o.put(S.d.shift(),p);
+   const x=o.score();if(x!==null)return p===me?x:-x;
+  }
+  turn=1-turn;
+ }
+ return 0;
+}
+function deals(p){
+ const seen=new Set([...G.hand[p],...G.field,...G.cap[0],...G.cap[1]]),pool=CARDS.filter(c=>!seen.has(c.id)).map(c=>c.id),h=G.hand[1-p].length;
+ return Array.from({length:SAMPLES},()=>{for(let i=pool.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[pool[i],pool[j]]=[pool[j],pool[i]]}return {other:pool.slice(0,h),deck:pool.slice(h)}});
+}
+const state=(p,hand,deal)=>({h:p?[deal.other.slice(),hand.slice()]:[hand.slice(),deal.other.slice()],f:G.field.slice(),c:[G.cap[0].slice(),G.cap[1].slice()],d:deal.deck.slice(),koi:G.koi.slice(),best:G.best.slice()});
+function searchMove(p){
+ const worlds=deals(p),hint=advancedMove(p);let best=null;
+ for(const id of G.hand[p]){
+  const m=matches(id);
+  for(const pick of (m.length===2?m:[null])){
+   let sum=0;
+   for(const w of worlds){
+    const S=state(p,G.hand[p].filter(x=>x!==id),w),o=playOut(S,p);
+    if(pick===null)o.put(id,p);else{S.f=S.f.filter(x=>x!==pick);S.c[p].push(id,pick)}
+    if(S.d.length)o.put(S.d.shift(),p);
+    const x=o.score();sum+=x!==null?x:finish(S,1-p,p);
+   }
+   const v=sum/worlds.length+(hint.id===id&&hint.pick===pick?.15:0);
+   if(!best||v>best.v)best={id,pick,v};
+  }
+ }
+ return best;
+}
+// expected points if player p calls koi koi now
+function koiValue(p){
+ let sum=0;const worlds=deals(p);
+ for(const w of worlds){const S=state(p,G.hand[p],w);S.koi[p]=true;sum+=finish(S,1-p,p)}
+ return sum/worlds.length;
+}
+function chooseMove(p,lv){
+ const hand=G.hand[p];
+ if(lv===2)return searchMove(p);
+ // a beginner often just plays whatever catches the eye
+ if(lv===0&&Math.random()<.65){
+  const hit=hand.filter(i=>matches(i).length),from=hit.length&&Math.random()<.7?hit:hand;
+  const id=from[Math.random()*from.length|0],m=matches(id);
+  return {id,pick:m.length===2?m[Math.random()*2|0]:null};
+ }
+ return bestMove(p);
+}
+// true to take the points now, false to call koi koi
+function takesPoints(p,lv,pts){
+ const left=G.hand[p].length,o=1-p,close=near(o);
+ if(lv===0||stage()<3||left<=1)return true;
+ if(lv===1)return !!(G.koi[p]||left<=2||pts>=7||(pts>=5&&(close||left<5))||(close&&left<4));
+ let now=pts;if(now>=7)now*=2;if(G.koi[o])now*=2;
+ return koiValue(p)<=now*1.05;
 }
 function bestMove(p){
   const hand=G.hand[p],seen=new Set([...hand,...G.field,...G.cap[0],...G.cap[1]]);
@@ -361,7 +517,7 @@ async function computer(){
  busy=true;const t=token;
   say(1,"Computer's turn");await pause(700);if(t!==token)return;
   const hand=G.hand[1];
-  let best=bestMove(1);
+  let best=G.learn?bestMove(1):chooseMove(1,G.level??1);
   // in practice the computer often just grabs any card
   if(G.learn&&stage()<3&&Math.random()<.5){const id=hand[Math.random()*hand.length|0],m=matches(id);best={id,pick:m.length===2?m[0]:null}}
   hand.splice(hand.indexOf(best.id),1);
@@ -391,6 +547,31 @@ function clickField(id){
  if(sel!==null&&!busy&&matches(sel).includes(id))playHuman(sel,id);
 }
 const $=i=>document.getElementById(i);
+function canScore(i){
+ const m=matches(i),now=total(G.cap[0]);
+ return (m.length===2?m.map(x=>[x]):m.length?[m]:[]).some(s=>total([...G.cap[0],i,...s])>now);
+}
+function closeTo(p){
+ const mine=G.cap[p],gone=new Set(G.cap[1-p]),out=[];
+ const set=(name,ids,size=ids.length)=>{const have=ids.filter(i=>mine.includes(i)),left=ids.filter(i=>!mine.includes(i)&&!gone.has(i)),miss=size-have.length;if(have.length&&miss>0&&miss<=left.length&&miss<=2)out.push({miss,text:miss===1&&left.length===1?`${CARDS[left[0]].name||TYPE[CARDS[left[0]].t]} for ${name}`:`${miss} more for ${name}`})};
+ set("Boar Deer Butterflies",[24,36,20]);set("Flower viewing",[8,32]);set("Moon viewing",[28,32]);
+ set("Poetry ribbons",[1,5,9]);set("Purple ribbons",[21,33,37]);
+ const of=t=>CARDS.filter(c=>c.t===t).map(c=>c.id),count=(name,t,n)=>{const have=mine.filter(i=>CARDS[i].t===t).length,left=of(t).filter(i=>!mine.includes(i)&&!gone.has(i)).length,miss=n-have;if(miss>0&&miss<=2&&miss<=left)out.push({miss,text:`${miss} more for ${name}`})};
+ count("Variety","A",5);count("Ribbons","R",5);count("Junk","C",10);count("Brights","B",3);
+ return out.sort((a,b)=>a.miss-b.miss).slice(0,2).map(x=>x.text);
+}
+let tick=0;
+function ticker(){
+ const s=$("status");if(!s||G.msg||G.over||G.asking||G.learn)return;
+ const lines=[["you","You need",closeTo(0)],["cpu","Computer needs",closeTo(1)]].flatMap(([c,w,t])=>t.map(x=>[c,w,x]));
+ const l=lines.length&&lines[tick%lines.length];
+ s.textContent=l?`${l[1]} ${l[2]}`:"";s.className="near "+(l?l[0]:"");
+}
+if(typeof window!=="undefined")setInterval(()=>{tick++;ticker()},2500);
+function sparkle(){
+ if(G.turn!==0||busy||G.over)return;
+ [...$("hand").children].forEach((c,n)=>{if(!canScore(G.hand[0][n]))return;const s=document.createElement("span");s.className="sparks";s.innerHTML="<i>✦</i><i>✦</i><i>✦</i><i>✦</i><i>✦</i>";c.classList.add("spark");c.append(s)});
+}
 function el(id,cls,fn){
  const d=document.createElement("div");
  if(id===null){d.className="card back "+cls;return d}
@@ -416,17 +597,20 @@ function render(){
  fill($("ohand"),G.hand[1].map(()=>el(null,"mini")));
  piles($("ocap"),G.cap[1]);piles($("mcap"),G.cap[0]);
  const act=choose?choose.ids:sel!==null?matches(sel):[];
- fill($("field"),G.field.map(i=>el(i,act.includes(i)?"mid hit pick":"mid",clickField)));
+ fill($("field"),layout().map(i=>i===null?gap():el(i,act.includes(i)?"mid hit pick":"mid",clickField)));
  const deck=el(null,"");deck.title=`${G.deck.length} cards left`;
  fill($("drawn"),[deck,...(G.drawn!==null?[el(G.drawn,choose?"mid sel":"mid")]:[])]);
- fill($("hand"),G.hand[0].map(i=>el(i,`pick ${sel===i?"sel":""} ${G.turn!==0||busy?"dim":matches(i).length&&!G.over?"can":""}`,clickHand)));
+ fill($("hand"),G.hand[0].map(i=>el(i,`pick ${sel===i?"sel":""} ${(G.turn!==0||busy)&&!G.asking?"dim":matches(i).length&&!G.over?"can":""}`,clickHand)));
+ sparkle();
  coach();
  music();
  $("bSound").textContent=quiet?"Sound off":"Sound on";
  $("status").textContent=G.msg;
  const mine=G.turn===0&&!busy&&!G.over;
  $("status").className=mine?"":G.tone||"";
+ ticker();
  $("field").parentNode?.classList.toggle("cpu",G.turn===1&&!G.over);
+ $("field").parentNode?.classList.toggle("you",G.turn===0&&!G.over);
  if(tip!==null)$("hand").children[G.hand[0].indexOf(tip)]?.classList.add("tip");
 }
 // why a move is worth making, in one short clause
@@ -494,6 +678,7 @@ function modal(title,body,buttons,lock){
 function askKoi(){
  busy=true;G.asking=true;save();
  modal("Koi koi?",yaku(G.cap[0]).map(y=>`${y[0]} ${y[1]}`).join("<br>")+`<p><b>Total: ${total(G.cap[0])} points</b></p><p>Cards left in your hand: ${G.hand[0].length}</p>${G.learn?`<p><b>Stop</b> takes these points and ends the round. <b>Koi koi</b> keeps playing for more, but if the computer scores first you get nothing this round and its points double.</p>`:""}`,[
+  ["Look at board",()=>{render();const s=$("status"),n=document.createElement("button");n.textContent="Koi koi or stop?";n.className="go";n.onclick=askKoi;s.textContent="";s.append(n)}],
   ["Stop and score",()=>{G.asking=false;stop(0)}],
   ["Koi koi",()=>{G.asking=false;G.koi[0]=true;log("You called koi koi");pass()},true]],true);
 }
@@ -534,8 +719,8 @@ function points(){
   ["Boar, deer, butterflies",5,[24,36,20]],["Flower viewing",5,[8,32]],["Moon viewing",5,[28,32]],["Poetry ribbons",5,[1,5,9]],["Purple ribbons",5,[21,33,37]],
   ["Variety","1+",of("A"),"Any 5, then +1 each"],["Ribbons","1+",of("R"),"Any 5, then +1 each"],["Junk","1+",of("C").slice(0,7),"Any 10, then +1 each"],
   [`Season: ${MONTHS[G.round-1]}`,4,season]];
- return sets.map(([name,pts,ids,note])=>`<div class="set"><div><b>${name}</b><b>${pts}</b></div>${note?`<small>${note}</small>`:""}<div class="pics">${ids.map(i=>face(CARDS[i])).join("")}</div></div>`).join("")+
-  `<p><b>Doubled</b> at 7 or more points, and again if the other player called koi koi.</p><p class="credit">Card art by Justin Gabriel, lovethynerd.com. Battle Theme A by cynicmusic. Other sounds from VSCO 2 CE and VCSL.</p>`;
+ return sets.map(([name,pts,ids,note])=>`<div class="set"><div class="info"><b>${name} <span>${pts}</span></b>${note?`<small>${note}</small>`:""}</div><div class="pics">${ids.map(i=>`<i>${face(CARDS[i])}</i>`).join("")}</div></div>`).join("")+
+  `<p><b>Doubled</b> at 7 or more points, and again if the other player called koi koi.</p><p class="credit" style="margin:4px 0 0">Card art by Justin Gabriel, lovethynerd.com. Battle Theme A by cynicmusic. Other sounds from VSCO 2 CE and VCSL.</p>`;
 }
 $("bYaku").onclick=()=>modal("Points",points(),[["Close",resume,true]]);
 $("bNew").onclick=chooseGame;
