@@ -57,6 +57,10 @@ main{max-width:1180px;margin:0 auto;padding:0 20px 24px}
 .badge.cpu{background:#ff6b5e;color:#fff}
 .table.cpu{box-shadow:inset 0 0 0 3px #ff6b5e}
 #status.you{color:var(--gold);font-weight:700}#status.cpu{color:#ff9a90;font-weight:700}
+.set{padding:6px 0;border-bottom:1px solid #0002}.set>div:first-child{display:flex;justify-content:space-between;gap:16px}
+.set small{display:block;font-size:12px}.pics{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}.pics .face{width:32px;height:51px}
+.credit{font-size:11px;opacity:.7}
+dialog[open] .row:last-child{position:sticky;bottom:-20px;background:var(--card);padding:10px 0;margin-bottom:-10px}
 .tip{outline:4px dashed var(--gold);outline-offset:5px}
 .ex{display:flex;gap:8px;justify-content:center;margin:10px 0}.ex .card{cursor:default}
 dialog{background:var(--card);color:var(--line);border:3px solid var(--line);border-radius:12px;max-width:520px;padding:20px 24px}
@@ -71,7 +75,7 @@ table{border-collapse:collapse;width:100%}td{padding:3px 6px;border-bottom:1px s
 @media (pointer:coarse) and (max-width:600px),(pointer:coarse) and (max-height:500px){
 body{min-width:0;font-size:13px;-webkit-text-size-adjust:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 button{touch-action:manipulation;padding:6px 8px;color:var(--ink)}
-header{flex-wrap:wrap;gap:4px 8px;padding:6px 8px}header b{font-size:14px}header .sp{flex-basis:100%;height:0}
+header{flex-wrap:wrap;gap:4px 8px;padding:0 8px 4px}header b{font-size:14px}header button{order:-2}header .sp{order:-1;flex-basis:100%;height:0}
 header button{flex:1;font-size:12px;padding:6px 2px;white-space:nowrap}
 main{padding:0 6px 12px}.zone{margin:4px 0}.row{gap:5px}
 #ohand{display:none}
@@ -98,20 +102,20 @@ main{padding:0 6px 12px}.zone{margin:4px 0}.row{gap:5px}
 .pile .card.mini{--w:26px;margin-left:-12px;height:40px}
 .pile .card.mini .m,.pile .card.mini .nm,.pile .card.mini .t{display:none}
 .pile .card.mini .face{width:22px;height:35px}
-dialog{width:92vw;max-height:85vh;padding:14px}dialog button{color:var(--line);padding:9px 12px}
+dialog{width:92vw;max-height:85vh;padding:14px}dialog[open] .row:last-child{bottom:-14px}dialog button{color:var(--line);padding:9px 12px}
 dialog .row{flex-wrap:wrap}textarea{height:180px}
 .card.mid .mn{display:inline}.card.mid .m{font-size:7px;letter-spacing:-.55px;overflow:visible;white-space:nowrap}
 .ex .card{--w:80px}.ex .mn{display:inline}
 }
 /* sideways: size the cards from the height instead */
 @media (pointer:coarse) and (max-height:500px){
-header .sp{flex-basis:auto;flex:1}header button{flex:0 0 auto;padding:4px 8px}
+header .sp{order:0;flex-basis:auto;flex:1}header button{order:0;flex:0 0 auto;padding:4px 8px}
 .card{--w:56px}#hand{grid-template-columns:repeat(8,auto)}#hand .card{--w:66px}
 #field{min-height:104px}#drawn{width:56px}
 }
 </style></head><body>
 <header><b id="round"></b><span id="score"></span><span class="sp"></span>
-<button id="bSound">Sound on</button><button id="bLearn">Learn</button><button id="bYaku">Yaku</button><button id="bLog">Log</button><button id="bCopy">Copy</button><button id="bNew">New game</button></header>
+<button id="bSound">Sound on</button><button id="bLearn">Learn</button><button id="bYaku">Points</button><button id="bLog" hidden>Log</button><button id="bCopy">Copy</button><button id="bNew">New game</button></header>
 <main>
 <div class="zone row" id="ohand"></div>
 <div class="zone pile" id="ocap"></div>
@@ -467,7 +471,7 @@ function intro(n=0){
  const pages=[
   ["Match the month",`${ex([0,2])}<p>Every card belongs to a month, shown by its plant and number. These 2 are both Pine, so one can take the other.</p>`],
   ["Your turn",`<p>Play 1 card from your hand. If it matches a table card, you keep both. If not, it stays on the table.</p><p>Then the top deck card flips and does the same thing.</p>`],
-  ["Collect sets",`${ex([0,8,28])}<p>Cards you keep score when they make a set. These 3 brights are worth 5 points.</p><p>You don't need to memorize the sets. The coach tracks them, and <b>Yaku</b> lists them all.</p>`],
+  ["Collect sets",`${ex([0,8,28])}<p>Cards you keep score when they make a set. These 3 brights are worth 5 points.</p><p>You don't need to memorize the sets. The coach tracks them, and <b>Points</b> shows them all.</p>`],
   ["3 practice rounds",`<p><b>Round 1.</b> Match cards. First set wins.</p><p><b>Round 2.</b> Adds koi koi, the choice to keep playing for more.</p><p><b>Round 3.</b> Full rules, with hints only when you ask.</p>`]];
  const[title,body]=pages[n],end=n===pages.length-1;
  const done=()=>{try{localStorage.setItem(SEEN,"1")}catch(e){}resume()};
@@ -481,6 +485,7 @@ function modal(title,body,buttons,lock){
  dlg.innerHTML=`<h2>${title}</h2><div>${body}</div><div class="row"></div>`;
  for(const[t,fn,go]of buttons){const b=document.createElement("button");b.textContent=t;if(go)b.className="go";b.onclick=()=>{dlg.close();fn&&fn()};dlg.lastChild.append(b)}
  dlg.showModal();
+ dlg.tabIndex=-1;dlg.focus?.();dlg.scrollTop=0;
 }
 function askKoi(){
  busy=true;G.asking=true;save();
@@ -518,7 +523,17 @@ $("bCopy").onclick=async()=>{
 };
 function resume(){if(G.asking)askKoi();else if(G.over)showResult()}
 $("bLog").onclick=()=>{modal("Log",`<textarea readonly id="lg"></textarea>`,[["Close",resume,true]]);$("lg").value=G.log.join("\n")};
-$("bYaku").onclick=()=>modal("Yaku",`<table>${[["Five brights","10"],["Four brights (no rain man)","8"],["Rainy four brights","7"],["Three brights (no rain man)","5"],["Boar, deer, butterflies","5"],["Variety","5 cards is 1, then +1 each"],["Poetry ribbons","5"],["Purple ribbons","5"],["Ribbons","5 cards is 1, then +1 each"],["Curtain and sake cup","5"],["Moon and sake cup","5"],["Junk","10 cards is 1, then +1 each"],["Season","All 4 cards of the round's month, 4"],["7 or more points","doubled"],["Opponent called koi koi","doubled"],["Card art","Justin Gabriel, via lovethynerd.com"],["Koi koi music","Battle Theme A by cynicmusic"],["Calm music and sounds","Arranged from VSCO 2 CE and VCSL recordings"]].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>`,[["Close",resume,true]]);
+// each set shown as the cards it takes
+function points(){
+ const of=t=>CARDS.filter(c=>c.t===t).map(c=>c.id),brights=[0,8,28,44],season=[0,1,2,3].map(k=>(G.round-1)*4+k);
+ const sets=[["Five brights",10,[0,8,28,40,44]],["Four brights",8,brights],["Rainy four brights",7,[40,0,8,28],"Rain man + any 3"],["Three brights",5,brights,"Any 3"],
+  ["Boar, deer, butterflies",5,[24,36,20]],["Flower viewing",5,[8,32]],["Moon viewing",5,[28,32]],["Poetry ribbons",5,[1,5,9]],["Purple ribbons",5,[21,33,37]],
+  ["Variety","1+",of("A"),"Any 5, then +1 each"],["Ribbons","1+",of("R"),"Any 5, then +1 each"],["Junk","1+",of("C").slice(0,7),"Any 10, then +1 each"],
+  [`Season: ${MONTHS[G.round-1]}`,4,season]];
+ return sets.map(([name,pts,ids,note])=>`<div class="set"><div><b>${name}</b><b>${pts}</b></div>${note?`<small>${note}</small>`:""}<div class="pics">${ids.map(i=>face(CARDS[i])).join("")}</div></div>`).join("")+
+  `<p><b>Doubled</b> at 7 or more points, and again if the other player called koi koi.</p><p class="credit">Card art by Justin Gabriel, lovethynerd.com. Battle Theme A by cynicmusic. Other sounds from VSCO 2 CE and VCSL.</p>`;
+}
+$("bYaku").onclick=()=>modal("Points",points(),[["Close",resume,true]]);
 $("bNew").onclick=chooseGame;
 $("bSound").onclick=()=>{quiet=!quiet;try{localStorage.setItem(SK,quiet?"off":"on")}catch(e){}$("bSound").textContent=quiet?"Sound off":"Sound on";wake()};
 // browsers only allow audio after a click or key press
