@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Koi Koi, six rounds</title>
-<meta name="claude:search" content="A playable Koi Koi hanafuda card game against a computer opponent over six rounds. Click a card to play it, collect yaku and choose whether to call koi koi. Includes a yaku list, a move log and a button to copy the current game.">
+<title>Koi Koi</title>
+<meta name="claude:search" content="A playable Koi Koi hanafuda card game against a computer opponent over 3, 6, 9 or 12 rounds, with a lifetime point total. Click a card to play it, collect yaku and choose whether to call koi koi. Includes a yaku list, a move log and a button to copy the current game.">
 <style>
 :root{--felt:#1f4d3f;--felt2:#183c31;--ink:#f4efe2;--card:#fbf7ec;--line:#2a2420;--gold:#f2c14e;--red:#c8372d;--blue:#7a2f9e}
 *{box-sizing:border-box}
@@ -95,7 +95,22 @@ const KEY="koikoi6-v1";let G,busy=false,sel=null,choose=null;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}};
 const log=s=>{G.log.push(`R${G.round}: ${s}`)};
 const who=p=>p===0?"You":"Computer";
-function newGame(){nextStep=null;hits=[];copied=null;try{localStorage.removeItem(CK)}catch(e){}G={round:1,scores:[0,0],dealer:Math.random()<.5?0:1,log:[],results:[]};deal()}
+// lifetime total lives apart from the game, so starting over never erases it
+const LK="koikoi-lifetime";let life=0;
+try{life=Number(localStorage.getItem(LK))||0}catch(e){}
+const rounds=()=>G.total||6;
+const signed=n=>n>0?`+${n}`:`${n}`;
+function bank(){
+ if(!G.over||G.round!==rounds()||G.counted)return;
+ G.counted=true;life+=G.scores[0]-G.scores[1];
+ try{localStorage.setItem(LK,String(life))}catch(e){}
+ save();
+}
+function chooseGame(){
+ const pick=n=>[`${n} rounds`,()=>{token++;newGame(n)},n===6];
+ modal("New game",G.over&&G.round===rounds()?"":"The game in progress will not count toward lifetime points.",[["Cancel",resume],pick(3),pick(6),pick(9),pick(12)],true);
+}
+function newGame(total=6){nextStep=null;hits=[];copied=null;try{localStorage.removeItem(CK)}catch(e){}G={round:1,total,scores:[0,0],dealer:Math.random()<.5?0:1,log:[],results:[]};deal()}
 function deal(){
  let d;do{d=[...Array(48).keys()];for(let i=47;i;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
   var h=[d.splice(0,8),d.splice(0,8)],f=d.splice(0,8);
@@ -151,7 +166,7 @@ function check(p){
 }
 function near(p){const c=G.cap[p].map(i=>CARDS[i]),n=t=>c.filter(x=>x.t===t).length;return n("B")>=2||n("A")>=4||n("R")>=4||n("C")>=8}
 function pass(){
- if(!G.hand[0].length&&!G.hand[1].length){G.over=true;G.result={winner:null,pts:0,text:"Nobody stopped. No points this round."}}
+ if(!G.hand[0].length&&!G.hand[1].length){G.over=true;G.result={winner:null,pts:0,text:"Nobody stopped. No points this round."};bank()}
  else G.turn=1-G.turn;
  busy=false;save();render();next();
 }
@@ -160,7 +175,7 @@ function stop(p){
  if(pts>=7){pts*=2;notes.push("7 or more, doubled")}
  if(G.koi[1-p]){pts*=2;notes.push("Opponent had called koi koi, doubled")}
  G.scores[p]+=pts;G.over=true;G.dealer=p;G.result={winner:p,pts,text:notes.join("<br>")};
- log(`${who(p)} ${p===0?"stop":"stops"} for ${pts} (${notes.join("; ")})`);busy=false;save();render();showResult();
+ log(`${who(p)} ${p===0?"stop":"stops"} for ${pts} (${notes.join("; ")})`);busy=false;save();bank();render();showResult();
 }
 async function computer(){
  busy=true;const t=token;
@@ -222,8 +237,8 @@ function piles(n,cap){fill(n,[["C","Junk"],["R","Ribbons"],["A","Animals"],["B",
  const box=document.createElement("div"),head=document.createElement("h3"),cards=document.createElement("div");
  head.textContent=`${title} ${list.length}`;list.forEach(i=>cards.append(el(i,"mini")));box.append(head,cards);return box}))}
 function render(){
- $("round").textContent=`Round ${G.round} of 6  ·  Season: ${MONTHS[G.round-1]}`;
- $("score").textContent=`You ${G.scores[0]}  ·  Computer ${G.scores[1]}${G.koi[0]?"  ·  You called koi koi":""}${G.koi[1]?"  ·  Computer called koi koi":""}`;
+ $("round").textContent=`Round ${G.round} of ${rounds()}  ·  Season: ${MONTHS[G.round-1]}`;
+ $("score").textContent=`You ${G.scores[0]}  ·  Computer ${G.scores[1]}  ·  Lifetime ${signed(life)}${G.koi[0]?"  ·  You called koi koi":""}${G.koi[1]?"  ·  Computer called koi koi":""}`;
  fill($("ohand"),G.hand[1].map(()=>el(null,"mini")));
  piles($("ocap"),G.cap[1]);piles($("mcap"),G.cap[0]);
  const act=choose?choose.ids:sel!==null?matches(sel):hits;
@@ -249,11 +264,11 @@ function askKoi(){
   ["Koi koi",()=>{G.asking=false;G.koi[0]=true;log("You called koi koi");pass()},true]],true);
 }
 function showResult(){
- const r=G.result,last=G.round===6,[a,b]=G.scores;
+ const r=G.result,last=G.round===rounds(),[a,b]=G.scores;
  modal(r.winner===null?"Draw":`${who(r.winner)} won ${r.pts}`,r.text+(last?`<p><b>${a===b?"Tied game":a>b?"You win the game":"Computer wins the game"}, ${a} to ${b}.</b></p>`:""),
   [["Look at table",()=>{const s=$("status");const n=document.createElement("button");n.textContent=last?"New game":"Next round";n.className="go";n.onclick=advance;s.textContent=(r.winner===null?"Draw. ":`${who(r.winner)} won ${r.pts}. `);s.append(n)}],[last?"New game":"Next round",advance,true]],true);
 }
-function advance(){token++;if(G.round===6)return newGame();G.round++;deal()}
+function advance(){if(G.round===rounds())return chooseGame();token++;G.round++;deal()}
 // after the first copy in a round, send only the moves made since the last one
 const CK="koikoi6-copied";let copied=null;
 try{copied=JSON.parse(localStorage.getItem(CK))}catch(e){}
@@ -261,7 +276,7 @@ const moves=()=>G.log.filter(l=>l.startsWith(`R${G.round}:`));
 function position(){
  const names=a=>a.map(label).join(", ")||"none",all=moves();
  if(copied&&copied.round===G.round&&copied.n<=all.length)return `Koi Koi update, round ${G.round}\nMy hand: ${names(G.hand[0])}\nField: ${names(G.field)}\n\nNew since last copy:\n${all.slice(copied.n).join("\n")||"nothing"}`;
- return `Koi Koi position, round ${G.round} of 6\nScore: me ${G.scores[0]}, computer ${G.scores[1]}\nMy hand: ${names(G.hand[0])}\nField: ${names(G.field)}\nMy captured: ${names(G.cap[0])}\nComputer captured: ${names(G.cap[1])}\nCards left in deck: ${G.deck.length}, computer holds ${G.hand[1].length}\n\nThis round so far:\n${all.join("\n")}`;
+ return `Koi Koi position, round ${G.round} of ${rounds()}\nScore: me ${G.scores[0]}, computer ${G.scores[1]}\nMy hand: ${names(G.hand[0])}\nField: ${names(G.field)}\nMy captured: ${names(G.cap[0])}\nComputer captured: ${names(G.cap[1])}\nCards left in deck: ${G.deck.length}, computer holds ${G.hand[1].length}\n\nThis round so far:\n${all.join("\n")}`;
 }
 $("bCopy").onclick=async()=>{
  const text=position(),n=moves().length,b=$("bCopy"),box=document.createElement("textarea");
@@ -277,11 +292,11 @@ $("bCopy").onclick=async()=>{
 function resume(){if(G.asking)askKoi();else if(G.over)showResult()}
 $("bLog").onclick=()=>{modal("Log",`<textarea readonly id="lg"></textarea>`,[["Close",resume,true]]);$("lg").value=G.log.join("\n")};
 $("bYaku").onclick=()=>modal("Yaku",`<table>${[["Five brights","10"],["Four brights (no rain man)","8"],["Rainy four brights","7"],["Three brights (no rain man)","5"],["Boar, deer, butterflies","5"],["Animals","5 cards is 1, then +1 each"],["Poetry ribbons","5"],["Purple ribbons","5"],["Ribbons","5 cards is 1, then +1 each"],["Curtain and sake cup","5"],["Moon and sake cup","5"],["Junk","10 cards is 1, then +1 each"],["Season","All 4 cards of the round's month, 4"],["7 or more points","doubled"],["Opponent called koi koi","doubled"],["Card art","Justin Gabriel, via lovethynerd.com"]].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>`,[["Close",resume,true]]);
-$("bNew").onclick=()=>modal("Start a new game?","Your current game will be lost.",[["Cancel",resume],["New game",()=>{token++;newGame()},true]]);
+$("bNew").onclick=chooseGame;
 function boot(){
  try{G=JSON.parse(localStorage.getItem(KEY))}catch(e){G=null}
  if(!G)return newGame();
- render();
+ bank();render();
  if(G.asking)return askKoi();
  if(G.over)return showResult();
  if(G.pending!=null)return askDraw();
