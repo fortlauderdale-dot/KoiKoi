@@ -89,7 +89,7 @@ main{padding:0 6px 12px}.zone{margin:4px 0}.row{gap:5px}
 .table{padding:6px;gap:8px;border-radius:10px;align-items:flex-start}
 #field{min-height:calc((100vw - 64px)/6*3.5);gap:5px}
 #drawn{width:calc((100vw - 64px)/6);gap:5px}
-#status{min-height:34px;padding:5px 0;font-size:13px;gap:8px}
+#status{min-height:24px;padding:2px 0;font-size:13px;gap:8px}
 #status button{padding:8px 18px}
 #coach{padding:6px 8px;font-size:13px}#coach small{font-size:11px}
 .pile{grid-template-columns:1.6fr 1.2fr 1.2fr 1fr;gap:4px}
@@ -293,9 +293,9 @@ function askDraw(){busy=true;choose={ids:matches(G.pending),card:G.pending};G.ms
 async function endDraw(p,card,pick){
  const t=token,d=$("drawn"),n=d.children&&d.children[G.drawn!==null?1:0];
  const from=document.body&&n?rect(n):null;
- busy=true;G.drawn=null;say(p,p?"Computer flips":"Flip");
+ busy=true;G.drawn=null;say(p,p?"Computer's turn":"Your turn");
  await move(p,card,pick,from);if(t!==token)return;
- const res=resolve(p,card,pick);G.msg=`${who(p)}: ${res}.`;log(`${who(p)} flipped: ${res}`);G.pending=null;
+ const res=resolve(p,card,pick);G.msg="";log(`${who(p)} flipped: ${res}`);G.pending=null;
  sortAll();render();check(p);
 }
 // whose turn it is, and what is happening
@@ -309,7 +309,7 @@ function check(p){
    const left=G.hand[1].length,close=near(0);
    // bank it when going on is a poor bet, otherwise push for more
    if(stage()<3||G.koi[0]||left<=2||pts>=7||(pts>=5&&(close||left<5))||(close&&left<4))return stop(1);
-   G.koi[1]=true;log("Computer calls koi koi");G.msg+=" Computer calls koi koi.";
+   G.koi[1]=true;log("Computer calls koi koi");G.msg="Computer calls koi koi.";
   }else{render();return askKoi()}
  }
  pass();
