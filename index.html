@@ -50,10 +50,6 @@ main{max-width:1180px;margin:0 auto;padding:0 20px 24px}
 .card.same{box-shadow:0 0 0 3px #ff4fc3,0 0 10px 3px #ff4fc3;z-index:2;transform:translateY(-3px)}
 .fresh{animation:fresh .5s ease-out 3;box-shadow:0 0 0 2px var(--gold)}
 @keyframes fresh{50%{transform:scale(1.25)}}
-#last{display:flex;gap:8px;align-items:center;min-height:0;margin-bottom:6px;font-size:13px}
-#last[hidden]{display:none}#last .grp{display:flex;gap:2px;align-items:center;padding:3px 6px;border-radius:8px;border:1px dashed #ffffff66}
-#last .grp.yes{border:1px solid #ff6b5e;background:#ff6b5e33}
-#last .card.mini{--w:26px;width:28px;height:42px}#last .card.mini .face{width:22px;height:35px}#last .card.mini .m,#last .card.mini .t,#last .card.mini .nm{display:none}
 .ghost{position:fixed;z-index:8;margin:0;pointer-events:none;transform-origin:top left}
 .card.gold{box-shadow:0 0 0 4px var(--gold),0 0 18px 6px var(--gold)}
 .card.red{box-shadow:0 0 0 4px #ff6b5e,0 0 18px 6px #ff6b5e}
@@ -121,7 +117,6 @@ header .sp{flex-basis:auto;flex:1}header button{flex:0 0 auto;padding:4px 8px}
 <div class="zone pile" id="ocap"></div>
 <div class="table"><div id="drawn"></div><div class="row" id="field"></div></div>
 <div id="status"></div>
-<div id="last" hidden></div>
 <div id="coach" hidden></div>
 <div class="zone row" id="hand"></div>
 <div class="zone pile" id="mcap"></div>
@@ -187,7 +182,7 @@ function deal(){
  let d;do{d=[...Array(48).keys()];for(let i=47;i;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
   var h=[d.splice(0,8),d.splice(0,8)],f=d.splice(0,8);
  }while([f,h[0],h[1]].some(z=>MONTHS.some((_,m)=>z.filter(i=>CARDS[i].m===m).length===4)));
- Object.assign(G,{deck:d,hand:h,field:f,cap:[[],[]],best:[0,0],koi:[false,false],turn:G.dealer,drawn:null,over:false,turnMoves:[],fresh:[],cpuMoves:null,tone:"",after:null,msg:G.dealer===0?"You go first.":"Computer goes first."});
+ Object.assign(G,{deck:d,hand:h,field:f,cap:[[],[]],best:[0,0],koi:[false,false],turn:G.dealer,drawn:null,over:false,turnMoves:[],fresh:[],tone:"",after:null,msg:G.dealer===0?"You go first.":"Computer goes first."});
  log(`${who(G.dealer)} deals first. Your hand: ${h[0].map(label).join(", ")}. Field: ${f.map(label).join(", ")}`);
  clearFx();sel=choose=null;busy=false;sortAll();save();render();next();
 }
@@ -301,7 +296,6 @@ async function endDraw(p,card,pick){
  busy=true;G.drawn=null;say(p,p?"Computer flips":"Flip");
  await move(p,card,pick,from);if(t!==token)return;
  const res=resolve(p,card,pick);G.msg=`${who(p)}: ${res}.`;log(`${who(p)} flipped: ${res}`);G.pending=null;
- if(p)G.cpuMoves=G.turnMoves;
  sortAll();render();check(p);
 }
 // whose turn it is, and what is happening
@@ -373,7 +367,7 @@ async function computer(){
 }
 async function playHuman(id,pick){
  const t=token,i=G.hand[0].indexOf(id),from=document.body?rect($("hand").children[i]):null;
- G.hand[0].splice(i,1);sel=choose=null;hint=false;G.turnMoves=[];G.fresh=[];G.cpuMoves=null;
+ G.hand[0].splice(i,1);sel=choose=null;hint=false;G.turnMoves=[];G.fresh=[];
  busy=true;say(0,"Your turn");
  await move(0,id,pick,from);if(t!==token)return;
  const res=resolve(0,id,pick);log(`You played: ${res}`);render();
@@ -425,9 +419,6 @@ function render(){
  const mine=G.turn===0&&!busy&&!G.over;
  $("status").className=mine?"":G.tone||"";
  $("field").parentNode?.classList.toggle("cpu",G.turn===1&&!G.over);
- const last=$("last"),seen=G.cpuMoves&&!G.over;last.hidden=!seen;
- if(seen){const name=document.createElement("span");name.textContent="Computer";
-  last.replaceChildren(name,...G.cpuMoves.map(x=>{const g=document.createElement("span");g.className="grp"+(x.took.length?" yes":"");g.append(...[x.c,...x.took].map(c=>el(c,"mini")));return g}))}
  if(tip!==null)$("hand").children[G.hand[0].indexOf(tip)]?.classList.add("tip");
 }
 // why a move is worth making, in one short clause
