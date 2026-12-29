@@ -40,6 +40,11 @@ main{max-width:1180px;margin:0 auto;padding:0 20px 24px}
 #drawn{display:flex;flex-direction:column;align-items:center;gap:8px;width:100px}
 #status{min-height:48px;padding:8px 0;font-size:16px;display:flex;gap:14px;align-items:center}
 #hand{min-height:172px;padding-top:12px}
+#coach{background:#ffffff14;border-left:4px solid var(--gold);border-radius:6px;padding:8px 12px;margin-bottom:4px}
+#coach[hidden]{display:none}#coach p{margin:0}#coach small{display:block;opacity:.8;font-size:13px;margin-top:3px}
+#coach button{padding:1px 8px;font-size:13px}
+.tip{outline:4px dashed var(--gold);outline-offset:5px}
+.ex{display:flex;gap:8px;justify-content:center;margin:10px 0}.ex .card{cursor:default}
 dialog{background:var(--card);color:var(--line);border:3px solid var(--line);border-radius:12px;max-width:520px;padding:20px 24px}
 dialog::backdrop{background:#0009}
 dialog button{color:var(--line);border-color:var(--line)}dialog button.go{border-color:var(--gold)}
@@ -49,12 +54,13 @@ textarea{width:100%;height:240px;font:12px/1.4 ui-monospace,monospace}
 table{border-collapse:collapse;width:100%}td{padding:3px 6px;border-bottom:1px solid #0002;vertical-align:top}
 </style></head><body>
 <header><b id="round"></b><span id="score"></span><span class="sp"></span>
-<button id="bYaku">Yaku</button><button id="bLog">Log</button><button id="bCopy">Copy</button><button id="bNew">New game</button></header>
+<button id="bLearn">Learn</button><button id="bYaku">Yaku</button><button id="bLog">Log</button><button id="bCopy">Copy</button><button id="bNew">New game</button></header>
 <main>
 <div class="zone row" id="ohand"></div>
 <div class="zone pile" id="ocap"></div>
 <div class="table"><div id="drawn"></div><div class="row" id="field"></div></div>
 <div id="status"></div>
+<div id="coach" hidden></div>
 <div class="zone row" id="hand"></div>
 <div class="zone pile" id="mcap"></div>
 </main>
@@ -84,7 +90,7 @@ function yaku(cap){
  if(has("Curtain")&&has("Sake cup"))y.push(["Flower viewing",5]);
  if(has("Moon")&&has("Sake cup"))y.push(["Moon viewing",5]);
  const ch=C.filter(c=>c.t==="C").length;if(ch>=10)y.push(["Junk",ch-9]);
- if(cap.filter(i=>CARDS[i].m===G.round-1).length===4)y.push([`Season (${MONTHS[G.round-1]})`,4]);
+ if(stage()===3&&cap.filter(i=>CARDS[i].m===G.round-1).length===4)y.push([`Season (${MONTHS[G.round-1]})`,4]);
  return y;
 }
 const total=c=>yaku(c).reduce((s,y)=>s+y[1],0);
@@ -92,7 +98,9 @@ const total=c=>yaku(c).reduce((s,y)=>s+y[1],0);
 // faces cut from the chart Drew supplied (art: Justin Gabriel, via lovethynerd.com)
 const face=c=>`<span class="face" style="background-position:${(c.id%8)/7*100}% ${Math.floor(c.id/8)/5*100}%"></span>`;
 const KEY="koikoi6-v1";let G,busy=false,sel=null,choose=null;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}};
+const slot=learn=>learn?KEY+"-learn":KEY,MK="koikoi-mode",SEEN="koikoi-intro";
+const save=()=>{try{localStorage.setItem(slot(G.learn),JSON.stringify(G))}catch(e){}};
+const stage=()=>G.learn?G.round:3; // practice 1: matching, 2: koi koi, 3: full rules
 const log=s=>{G.log.push(`R${G.round}: ${s}`)};
 const who=p=>p===0?"You":"Computer";
 // lifetime total lives apart from the game, so starting over never erases it
@@ -101,16 +109,17 @@ try{life=Number(localStorage.getItem(LK))||0}catch(e){}
 const rounds=()=>G.total||6;
 const signed=n=>n>0?`+${n}`:`${n}`;
 function bank(){
- if(!G.over||G.round!==rounds()||G.counted)return;
+ if(G.learn||!G.over||G.round!==rounds()||G.counted)return;
  G.counted=true;life+=G.scores[0]-G.scores[1];
  try{localStorage.setItem(LK,String(life))}catch(e){}
  save();
 }
 function chooseGame(){
+ if(G.learn)return modal("Start practice over?","",[["Cancel",resume],["Start over",()=>{token++;newGame(3,true)},true]],true);
  const pick=n=>[`${n} rounds`,()=>{token++;newGame(n)},n===6];
  modal("New game",G.over&&G.round===rounds()?"":"The game in progress will not count toward lifetime points.",[["Cancel",resume],pick(3),pick(6),pick(9),pick(12)],true);
 }
-function newGame(total=6){nextStep=null;hits=[];copied=null;try{localStorage.removeItem(CK)}catch(e){}G={round:1,total,scores:[0,0],dealer:Math.random()<.5?0:1,log:[],results:[]};deal()}
+function newGame(total=6,learn=false){nextStep=null;hits=[];copied=null;try{localStorage.removeItem(CK)}catch(e){}G={round:1,total,learn,scores:[0,0],dealer:learn?0:Math.random()<.5?0:1,log:[],results:[]};deal()}
 function deal(){
  let d;do{d=[...Array(48).keys()];for(let i=47;i;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
   var h=[d.splice(0,8),d.splice(0,8)],f=d.splice(0,8);
@@ -154,11 +163,11 @@ function check(p){
  const pts=total(G.cap[p]),out=!G.hand[p].length;
  if(pts>G.best[p]){
   G.best[p]=pts;
-  if(out)return stop(p);
+  if(out||stage()===1)return stop(p);
   if(p===1){
    const left=G.hand[1].length,close=near(0);
    // bank it when going on is a poor bet, otherwise push for more
-   if(G.koi[0]||left<=2||pts>=7||(pts>=5&&(close||left<5))||(close&&left<4))return stop(1);
+   if(stage()<3||G.koi[0]||left<=2||pts>=7||(pts>=5&&(close||left<5))||(close&&left<4))return stop(1);
    G.koi[1]=true;log("Computer calls koi koi");G.msg+=" Computer calls koi koi.";
   }else{render();return askKoi()}
  }
@@ -172,14 +181,13 @@ function pass(){
 }
 function stop(p){
  const list=yaku(G.cap[p]);let pts=total(G.cap[p]);const notes=list.map(y=>`${y[0]} ${y[1]}`);
- if(pts>=7){pts*=2;notes.push("7 or more, doubled")}
+ if(pts>=7&&stage()===3){pts*=2;notes.push("7 or more, doubled")}
  if(G.koi[1-p]){pts*=2;notes.push("Opponent had called koi koi, doubled")}
  G.scores[p]+=pts;G.over=true;G.dealer=p;G.result={winner:p,pts,text:notes.join("<br>")};
  log(`${who(p)} ${p===0?"stop":"stops"} for ${pts} (${notes.join("; ")})`);busy=false;save();bank();render();showResult();
 }
-async function computer(){
- busy=true;const t=token;
-  const hand=G.hand[1],seen=new Set([...hand,...G.field,...G.cap[0],...G.cap[1]]);
+function bestMove(p){
+  const hand=G.hand[p],seen=new Set([...hand,...G.field,...G.cap[0],...G.cap[1]]);
   const unseen=m=>CARDS.filter(c=>c.m===m&&!seen.has(c.id)).map(c=>c.id);
   let best=null;
   for(const id of hand){
@@ -188,7 +196,7 @@ async function computer(){
     for(const pick of (m.length===2?m:[null])){
      const got=m.length===2?[pick]:m;
      let s=value(id)+got.reduce((a,b)=>a+value(b),0)+10;
-     s+=(total([...G.cap[1],id,...got])-total(G.cap[1]))*15;
+     s+=(total([...G.cap[p],id,...got])-total(G.cap[p]))*15;
      // urgency: more unseen cards of this month means the field card is easier to lose
      s+=u.length*2*(got.some(g=>value(g)>5)?2:1);
      if(mine>=2&&u.length<=1)s-=8;
@@ -199,6 +207,14 @@ async function computer(){
     if(!best||s>best.s)best={id,pick:null,s};
    }
   }
+  return best;
+}
+async function computer(){
+ busy=true;const t=token;
+  const hand=G.hand[1];
+  let best=bestMove(1);
+  // in practice the computer often just grabs any card
+  if(G.learn&&stage()<3&&Math.random()<.5){const id=hand[Math.random()*hand.length|0],m=matches(id);best={id,pick:m.length===2?m[0]:null}}
   hand.splice(hand.indexOf(best.id),1);
   const[msg,take]=preview(1,"plays",best.id,best.pick);
   await hold(best.id,msg,take);if(t!==token)return;
@@ -206,7 +222,7 @@ async function computer(){
   finishTurn(1);
 }
 function playHuman(id,pick){
- G.hand[0].splice(G.hand[0].indexOf(id),1);sel=choose=null;
+ G.hand[0].splice(G.hand[0].indexOf(id),1);sel=choose=null;hint=false;
  const res=resolve(0,id,pick);log(`You played: ${res}`);finishTurn(0);
 }
 function clickHand(id){
@@ -237,8 +253,9 @@ function piles(n,cap){fill(n,[["C","Junk"],["R","Ribbons"],["A","Animals"],["B",
  const box=document.createElement("div"),head=document.createElement("h3"),cards=document.createElement("div");
  head.textContent=`${title} ${list.length}`;list.forEach(i=>cards.append(el(i,"mini")));box.append(head,cards);return box}))}
 function render(){
- $("round").textContent=`Round ${G.round} of ${rounds()}  ·  Season: ${MONTHS[G.round-1]}`;
- $("score").textContent=`You ${G.scores[0]}  ·  Computer ${G.scores[1]}  ·  Lifetime ${signed(life)}${G.koi[0]?"  ·  You called koi koi":""}${G.koi[1]?"  ·  Computer called koi koi":""}`;
+ $("round").textContent=G.learn?`Practice ${G.round} of 3  ·  ${["Matching","Koi koi","Full rules"][G.round-1]}`:`Round ${G.round} of ${rounds()}  ·  Season: ${MONTHS[G.round-1]}`;
+ $("bLearn").textContent=G.learn?"Exit practice":"Learn";
+ $("score").textContent=`You ${G.scores[0]}  ·  Computer ${G.scores[1]}${G.learn?"":`  ·  Lifetime ${signed(life)}`}${G.koi[0]?"  ·  You called koi koi":""}${G.koi[1]?"  ·  Computer called koi koi":""}`;
  fill($("ohand"),G.hand[1].map(()=>el(null,"mini")));
  piles($("ocap"),G.cap[1]);piles($("mcap"),G.cap[0]);
  const act=choose?choose.ids:sel!==null?matches(sel):hits;
@@ -246,8 +263,63 @@ function render(){
  const deck=el(null,"");deck.title=`${G.deck.length} cards left`;
  fill($("drawn"),[deck,...(G.drawn!==null?[el(G.drawn,choose||nextStep?"sel":"")]:[])]);
  fill($("hand"),G.hand[0].map(i=>el(i,`pick ${sel===i?"sel":""} ${G.turn!==0||busy?"dim":matches(i).length&&!G.over?"can":""}`,clickHand)));
+ coach();
  $("status").textContent=G.msg;
+ if(tip!==null)$("hand").children[G.hand[0].indexOf(tip)]?.classList.add("tip");
  if(nextStep){const n=document.createElement("button");n.textContent="Next";n.className="go";n.onclick=()=>nextStep&&nextStep();$("status").prepend?.(n);n.focus?.()}
+}
+// why a move is worth making, in one short clause
+function reason(id,got){
+ if(!got.length)return "nothing matches, and this is the card you lose the least by giving up";
+ const all=[id,...got],before=yaku(G.cap[0]).map(y=>y[0]),made=yaku([...G.cap[0],...all]).filter(y=>!before.includes(y[0]));
+ if(made.length)return `it completes ${made.map(y=>y[0]).join(" and ")}`;
+ const c=CARDS[bestOf(all)];
+ if(c.t==="B")return `${label(c.id)} is a bright, the biggest points`;
+ if(c.name==="Sake cup")return "the sake cup scores 5 with the curtain or the moon";
+ if(["Boar","Deer","Butterflies"].includes(c.name))return `the ${c.name.toLowerCase()} is 1 of 3 cards that score 5 together`;
+ if(c.name==="Poetry ribbon"||c.name==="Purple ribbon")return `it's 1 of the 3 ${c.name.toLowerCase()}s, which score 5 together`;
+ if(c.t==="A")return "animals score once you have 5";
+ if(c.t==="R")return "ribbons score once you have 5";
+ return "junk scores once you have 10";
+}
+// the three sets she is closest to, skipping ones the computer has blocked
+function goals(){
+ const mine=G.cap[0].map(i=>CARDS[i]),theirs=G.cap[1].map(i=>CARDS[i]),list=[];
+ const named=(t,names)=>{if(!theirs.some(c=>names.includes(c.name)))list.push([t,mine.filter(c=>names.includes(c.name)).length,names.length])};
+ named("Boar, deer, butterflies",["Boar","Deer","Butterflies"]);named("Flower viewing",["Curtain","Sake cup"]);named("Moon viewing",["Moon","Sake cup"]);
+ for(const n of["Poetry ribbon","Purple ribbon"])if(!theirs.some(c=>c.name===n))list.push([n+"s",mine.filter(c=>c.name===n).length,3]);
+ for(const[t,k,need]of[["Animals","A",5],["Ribbons","R",5],["Junk","C",10]])list.push([t,mine.filter(c=>c.t===k).length,need]);
+ return list.filter(g=>g[1]>0&&g[1]<g[2]).sort((a,b)=>b[1]/b[2]-a[1]/a[2]).slice(0,3).map(g=>`${g[0]} ${g[1]} of ${g[2]}`).join("  ·  ");
+}
+let hint=false,tip=null;
+function coach(){
+ const box=$("coach");box.hidden=!G.learn||G.over;tip=null;if(box.hidden)return;
+ let text="",ask=false;
+ if(nextStep)text="Look at the gold cards to see what was taken, then press Next.";
+ else if(choose)text="Two table cards match the flipped card. Click the one you want.";
+ else if(busy||G.turn!==0)text="Computer's turn.";
+ else if(sel!==null){const m=matches(sel);text=!m.length?"Click it again to put it on the table.":m.length===2?"Click the table card you want to take.":`Click it again to take ${label(m[0])}.`}
+ else if(stage()===3&&!hint){text="Your turn. Blue cards match the table. ";ask=true}
+ else{
+  const b=bestMove(0),m=matches(b.id),got=m.length===2?[b.pick]:m;tip=b.id;
+  text=`Try ${label(b.id)} (dashed gold)${got.length?` to take ${got.map(label).join(", ")}`:""}, because ${reason(b.id,got)}.`;
+ }
+ const p=document.createElement("p"),g=document.createElement("small"),close=goals();
+ p.textContent=text;
+ if(ask){const h=document.createElement("button");h.textContent="Hint";h.onclick=()=>{hint=true;render()};p.append(h)}
+ g.textContent=close?`Your sets so far:  ${close}`:"";
+ box.replaceChildren(p,g);
+}
+const ex=ids=>`<div class="ex">${ids.map(i=>el(i,"").outerHTML).join("")}</div>`;
+function intro(n=0){
+ const pages=[
+  ["Match the month",`${ex([0,2])}<p>Every card belongs to a month, shown by its plant and number. These 2 are both Pine, so one can take the other.</p>`],
+  ["Your turn",`<p>Play 1 card from your hand. If it matches a table card, you keep both. If not, it stays on the table.</p><p>Then the top deck card flips and does the same thing.</p>`],
+  ["Collect sets",`${ex([0,8,28])}<p>Cards you keep score when they make a set. These 3 brights are worth 5 points.</p><p>You don't need to memorize the sets. The coach tracks them, and <b>Yaku</b> lists them all.</p>`],
+  ["3 practice rounds",`<p><b>Round 1.</b> Match cards. First set wins.</p><p><b>Round 2.</b> Adds koi koi, the choice to keep playing for more.</p><p><b>Round 3.</b> Full rules, with hints only when you ask.</p>`]];
+ const[title,body]=pages[n],end=n===pages.length-1;
+ const done=()=>{try{localStorage.setItem(SEEN,"1")}catch(e){}resume()};
+ modal(title,body,[...(n?[["Back",()=>intro(n-1)]]:[["Skip",done]]),[end?"Start":"Next",end?done:()=>intro(n+1),true]],true);
 }
 const dlg=$("dlg");let locked=false;
 dlg.addEventListener("cancel",e=>{if(locked)e.preventDefault()});
@@ -259,16 +331,18 @@ function modal(title,body,buttons,lock){
 }
 function askKoi(){
  busy=true;G.asking=true;save();
- modal("Koi koi?",yaku(G.cap[0]).map(y=>`${y[0]} ${y[1]}`).join("<br>")+`<p><b>Total: ${total(G.cap[0])} points</b></p><p>Cards left in your hand: ${G.hand[0].length}</p>`,[
+ modal("Koi koi?",yaku(G.cap[0]).map(y=>`${y[0]} ${y[1]}`).join("<br>")+`<p><b>Total: ${total(G.cap[0])} points</b></p><p>Cards left in your hand: ${G.hand[0].length}</p>${G.learn?`<p><b>Stop</b> takes these points and ends the round. <b>Koi koi</b> keeps playing for more, but if the computer scores first you get nothing this round and its points double.</p>`:""}`,[
   ["Stop and score",()=>{G.asking=false;stop(0)}],
   ["Koi koi",()=>{G.asking=false;G.koi[0]=true;log("You called koi koi");pass()},true]],true);
 }
 function showResult(){
  const r=G.result,last=G.round===rounds(),[a,b]=G.scores;
+ const nextName=last?(G.learn?"Play for real":"New game"):"Next round";
  modal(r.winner===null?"Draw":`${who(r.winner)} won ${r.pts}`,r.text+(last?`<p><b>${a===b?"Tied game":a>b?"You win the game":"Computer wins the game"}, ${a} to ${b}.</b></p>`:""),
-  [["Look at table",()=>{const s=$("status");const n=document.createElement("button");n.textContent=last?"New game":"Next round";n.className="go";n.onclick=advance;s.textContent=(r.winner===null?"Draw. ":`${who(r.winner)} won ${r.pts}. `);s.append(n)}],[last?"New game":"Next round",advance,true]],true);
+  [["Look at table",()=>{const s=$("status");const n=document.createElement("button");n.textContent=nextName;n.className="go";n.onclick=advance;s.textContent=(r.winner===null?"Draw. ":`${who(r.winner)} won ${r.pts}. `);s.append(n)}],[nextName,advance,true]],true);
 }
-function advance(){if(G.round===rounds())return chooseGame();token++;G.round++;deal()}
+function advance(){
+ if(G.round===rounds()){if(!G.learn)return chooseGame();switchMode(false);return}token++;G.round++;deal()}
 // after the first copy in a round, send only the moves made since the last one
 const CK="koikoi6-copied";let copied=null;
 try{copied=JSON.parse(localStorage.getItem(CK))}catch(e){}
@@ -293,14 +367,26 @@ function resume(){if(G.asking)askKoi();else if(G.over)showResult()}
 $("bLog").onclick=()=>{modal("Log",`<textarea readonly id="lg"></textarea>`,[["Close",resume,true]]);$("lg").value=G.log.join("\n")};
 $("bYaku").onclick=()=>modal("Yaku",`<table>${[["Five brights","10"],["Four brights (no rain man)","8"],["Rainy four brights","7"],["Three brights (no rain man)","5"],["Boar, deer, butterflies","5"],["Animals","5 cards is 1, then +1 each"],["Poetry ribbons","5"],["Purple ribbons","5"],["Ribbons","5 cards is 1, then +1 each"],["Curtain and sake cup","5"],["Moon and sake cup","5"],["Junk","10 cards is 1, then +1 each"],["Season","All 4 cards of the round's month, 4"],["7 or more points","doubled"],["Opponent called koi koi","doubled"],["Card art","Justin Gabriel, via lovethynerd.com"]].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>`,[["Close",resume,true]]);
 $("bNew").onclick=chooseGame;
-function boot(){
- try{G=JSON.parse(localStorage.getItem(KEY))}catch(e){G=null}
- if(!G)return newGame();
+function load(learn){
+ token++;nextStep=null;hits=[];sel=choose=null;busy=false;hint=false;copied=null;
+ if(dlg.open)dlg.close();
+ try{localStorage.setItem(MK,learn?"learn":"");localStorage.removeItem(CK)}catch(e){}
+ try{G=JSON.parse(localStorage.getItem(slot(learn)))}catch(e){G=null}
+ // a finished practice starts fresh
+ if(G&&learn&&G.over&&G.round===3)G=null;
+ if(!G)return newGame(learn?3:6,learn);
  bank();render();
  if(G.asking)return askKoi();
  if(G.over)return showResult();
  if(G.pending!=null)return askDraw();
  if(G.turn===1)computer();
 }
+function switchMode(learn){
+ load(learn);
+ let seen;try{seen=localStorage.getItem(SEEN)}catch(e){}
+ if(learn&&!seen)intro();
+}
+$("bLearn").onclick=()=>switchMode(!G.learn);
+function boot(){let m;try{m=localStorage.getItem(MK)}catch(e){}switchMode(m==="learn")}
 boot();
 </script></body></html>
