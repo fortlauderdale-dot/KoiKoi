@@ -529,7 +529,7 @@ function next(){if(G.over)return showResult();if(G.turn===1)computer();}
 
 // Beginner and Intermediate: the computer's flip pairs less often. Advanced and your flips are left as dealt.
 function softFlip(p){
- const q=p===1&&!G.learn?[.4,.2,0][G.level??1]:0;
+ const q=p===1&&!G.learn?[.4,.38,0][G.level??1]:0;
  if(!G.deck.length||!matches(G.deck[0]).length||Math.random()>=q)return;
  const miss=G.deck.map((c,i)=>i).filter(i=>!matches(G.deck[i]).length);
  if(!miss.length)return;
