@@ -437,7 +437,7 @@ function makeSong(n){
 }
 // round 1 keeps the first calm track, rounds 2-6 get their own, then they repeat
 function calmSong(){
- const n=(G.round-1)%6;if(!n)return "calm";
+ const n=(G.round-1)%6;if(!n||n===2||n===5)return "calm";
  const k="calm"+n;
  if(!buf[k]){const data=makeSong(n),b=ctx.createBuffer(1,data.length,22050);b.getChannelData(0).set(data);buf[k]=b;LOUD[k]=LOUD.calm}
  return k;
@@ -920,7 +920,7 @@ function reason(id,got){
   if(!others.some(x=>matches(x).length)){
    const seen=new Set([...G.hand[0],...G.field,...G.cap[0],...G.cap[1]]);
    const safe=others.filter(x=>value(x)>=10&&CARDS.some(c=>c.m===CARDS[x].m&&!seen.has(c.id))).sort((a,b)=>value(b)-value(a))[0];
-   return `only match${safe===undefined?"":`, keeps your ${CARDS[safe].name} safe`}`;
+   return `only available match${safe===undefined?"":`, keeps your ${CARDS[safe].name} safe`}`;
   }
  }
  const c=CARDS[bestOf(all)];
@@ -928,9 +928,7 @@ function reason(id,got){
  if(c.name==="Sake cup")return "Sake cup scores with the Curtain or Moon";
  if(["Boar","Deer","Butterflies"].includes(c.name))return `${c.name} is 1 of 3 for 5 points`;
  if(c.name==="Poetry Ribbon"||c.name==="Purple Ribbon")return `1 of 3 ${c.name}s for 5 points`;
- if(c.t==="A")return "builds Variety, scores at 5";
- if(c.t==="R")return "builds Ribbons, scores at 5";
- return "builds Junk, scores at 10";
+ return "";
 }
 // the three sets she is closest to, skipping ones the computer has blocked
 function goals(){
@@ -938,7 +936,6 @@ function goals(){
  const named=(t,names)=>{if(!theirs.some(c=>names.includes(c.name)))list.push([t,mine.filter(c=>names.includes(c.name)).length,names.length])};
  named("Boar, deer, butterflies",["Boar","Deer","Butterflies"]);named("Flower viewing",["Curtain","Sake cup"]);named("Moon viewing",["Moon","Sake cup"]);
  for(const n of["Poetry Ribbon","Purple Ribbon"])if(!theirs.some(c=>c.name===n))list.push([n+"s",mine.filter(c=>c.name===n).length,3]);
- for(const[t,k,need]of[["Variety","A",5],["Ribbons","R",5],["Junk","C",10]])list.push([t,mine.filter(c=>c.t===k).length,need]);
  return list.filter(g=>g[1]>0&&g[1]<g[2]).sort((a,b)=>b[1]/b[2]-a[1]/a[2]).slice(0,3).map(g=>`${g[0]} ${g[1]} of ${g[2]}`).join("  ·  ");
 }
 let hint=false,tip=null;
@@ -948,100 +945,71 @@ function advice(){
  return `<p><b>Suggestion:</b> ${stopNow?"Stop":"Koi Koi"}. ${stopNow?"Playing on looks likely to get you less than you have now.":"Playing on looks likely to get you more than you have now."}</p>`;
 }
 // the line above the coach already says what to click, so this gives only the reason
-const upper=t=>t[0].toUpperCase()+t.slice(1);
+const upper=t=>t?t[0].toUpperCase()+t.slice(1):"";
 function explain(id){
  const m=matches(id),x=m.length===2?bestOf(m):null;
- if(x!==null)return `Take ${label(x)} · ${upper(reason(id,[x]))}`;
- if(m.length)return upper(reason(id,m));
- if(breaksSeason(0,id))return `Keep this one, ${seasonNote()}`;
+ if(x!==null){const why=reason(id,[x]);return `Take ${label(x)}${why?` · ${upper(why)}`:""}`}
+ if(m.length)return upper(reason(id,m))||"Good match";
+ if(breaksSeason(0,id))return "Keep this one for the season";
  const why=reason(id,[]);
  const u=lockOn(0,id);
  if(u!==null&&holdFor(u))return `Keep this one, only you can get the ${holdFor(u)} · Better to give up ${label(advancedMove(0).id)}`;
  if(why.startsWith("no match, safe"))return upper(why.replace(/^no match, /,""));
- const month=CARDS[id].m,seen=new Set([...G.hand[0],...G.field,...G.cap[0],...G.cap[1]]),n=CARDS.filter(c=>c.m===month&&!seen.has(c.id)).length;
- const risk=n?`${n} unseen ${MONTHS[month]} can take it`:"Nothing unseen can take it";
- if(G.hand[0].some(c=>matches(c).length))return `${risk} · Another card can match`;
+ if(G.hand[0].some(c=>matches(c).length))return "Another card can match";
  const best=advancedMove(0).id;
- return best===id?`Least to lose · ${risk}`:`${risk} · Better to give up ${label(best)}`;
+ return best===id?"Least to lose":`Better to give up ${label(best)}`;
 }
 // card first, then why
 function tipLine(id,x){
  const m=matches(id),got=m.length===2?[x]:m;
  const why=!got.length&&G.hand[0].some(c=>matches(c).length)?"no match":reason(id,got);
- return `${label(id)}${m.length===2?`, take ${label(x)}`:""} · ${upper(why)}`;
+ return `${label(id)}${m.length===2?`, take ${label(x)}`:""}${why?` · ${upper(why)}`:""}`;
 }
-// what taking these cards does for you, most important first
-function gains(id,got,p=0){
- const cards=[id,...got],after=[...G.cap[p],...cards],C=after.map(i=>CARDS[i]),theirs=G.cap[1-p].map(i=>CARDS[i]),out=[];
- const had=yaku(G.cap[p]).map(y=>y[0]),made=yaku(after).map(y=>y[0]).filter(y=>!had.includes(y));
- if(made.length)out.push(`completes ${made.join(" and ").replace("Boar, deer, butterflies","Boar·Deer·Bfly")}`);
- const adds=names=>cards.some(i=>names.includes(CARDS[i].name)),has=(list,names)=>list.filter(c=>names.includes(c.name)).length;
- for(const[set,names,size]of[["Moon viewing",["Moon","Sake cup"],2],["Flower viewing",["Curtain","Sake cup"],2],["Boar·Deer·Bfly",["Boar","Deer","Butterflies"],3],["Poetry",["Poetry Ribbon"],3],["Purple",["Purple Ribbon"],3]]){
-  if(!adds(names)||made.some(m=>m.startsWith(set)||(set==="Boar·Deer·Bfly"&&m.startsWith("Boar"))))continue;
-  const mine=names.length>1?names.filter(n=>C.some(c=>c.name===n)).length:has(C,names),them=has(theirs,names);
-  if(!them)out.push(`${set} ${mine}/${size}`);else if(mine===1)out.push(`blocks their ${set}`);
- }
- if(stage()===3&&cards.some(i=>CARDS[i].m===G.round-1))out.push(`season ${after.filter(i=>CARDS[i].m===G.round-1).length}/4`);
- if(cards.some(i=>CARDS[i].t==="B"&&CARDS[i].name!=="Rain man"))out.push(`Bright ${C.filter(c=>c.t==="B"&&c.name!=="Rain man").length}/3`);
- if(cards.some(i=>CARDS[i].name==="Rain man"))out.push("Rain man only counts as a 4th Bright");
- for(const[t,name,size]of[["A","Variety",5],["R","Ribbons",5],["C","Junk",10]])
-  if(cards.some(i=>CARDS[i].t===t))out.push(`${name} ${C.filter(c=>c.t===t).length}/${size}`);
- return out.slice(0,3).join(", ");
+// the one reason worth saying about taking these cards, or nothing
+function point(id,got){
+ const cards=[id,...got],after=[...G.cap[0],...cards],gain=total(after)-total(G.cap[0]);
+ if(gain>0){const had=yaku(G.cap[0]),y=yaku(after).filter(x=>!had.some(z=>z[0]===x[0]&&z[1]>=x[1]));return `scores ${gain}${y.length?` (${y.map(x=>x[0].replace("Boar, deer, butterflies","Boar·Deer·Bfly")).join(", ")})`:""}`}
+ const sets=[["Moon viewing",["Moon","Sake cup"]],["Flower viewing",["Curtain","Sake cup"]],["Boar·Deer·Bfly",["Boar","Deer","Butterflies"]],["Poetry Ribbons",["Poetry Ribbon"]],["Purple Ribbons",["Purple Ribbon"]]];
+ const has=(q,names)=>G.cap[q].some(i=>names.includes(CARDS[i].name)),adds=names=>cards.some(i=>names.includes(CARDS[i].name));
+ for(const[set,names]of sets)if(adds(names)&&has(1,names)&&!has(0,names))return `blocks their ${set}`;
+ for(const[set,names]of sets)if(adds(names)&&!has(1,names))return `toward ${set}`;
+ if(stage()===3&&CARDS[id].m===G.round-1&&!G.cap[1].some(i=>CARDS[i].m===G.round-1))return "toward the season";
+ if(cards.some(i=>CARDS[i].t==="B"&&CARDS[i].name!=="Rain man"))return "gets a Bright";
+ return "";
 }
-const short=i=>CARDS[i].name==="Rain man"?"Rain man":["Moon","Curtain","Sake cup","Boar","Deer","Butterflies","Poetry Ribbon","Purple Ribbon"].includes(CARDS[i].name)?CARDS[i].name:label(i);
-const unseenOf=m=>{const seen=new Set([...G.hand[0],...G.field,...G.cap[0],...G.cap[1]]);return CARDS.filter(c=>c.m===m&&!seen.has(c.id)).length};
-// which unseen cards could take this one off the field, and what that would give the computer
-function risk(id){
- const seen=new Set([...G.hand[0],...G.field,...G.cap[0],...G.cap[1]]),u=CARDS.filter(c=>c.m===CARDS[id].m&&!seen.has(c.id));
- if(!u.length)return "Safe, nothing unseen can take it.";
- const before=yaku(G.cap[1]).map(y=>y[0]);
- const scores=u.map(c=>{const after=[...G.cap[1],c.id,id],y=yaku(after).filter(x=>!yaku(G.cap[1]).some(z=>z[0]===x[0]&&z[1]>=x[1]));return{c,y,pts:total(after)-total(G.cap[1])}}).filter(x=>x.pts>0).sort((a,b)=>b.pts-a.pts)[0];
- if(scores){
-  const{c,y,pts}=scores,had=G.cap[1].map(i=>CARDS[i].name);
-  const part={"Moon viewing":["Moon","Sake cup"],"Flower viewing":["Curtain","Sake cup"],"Boar, deer, butterflies":["Boar","Deer","Butterflies"],"Poetry Ribbons":["Poetry Ribbon"],"Purple Ribbons":["Purple Ribbon"]}[y[0]?.[0]];
-  const owns=part&&[...new Set(had.filter(n=>part.includes(n)))];
-  const sets=y.map(x=>x[0].replace("Boar, deer, butterflies","Boar·Deer·Bfly")).join(" and ")||"more points";
-  return `Don't give it up. If they have the ${!c.name||c.name==="Ribbon"?label(c.id):c.name}, they take it and score ${pts} (${sets})${owns?.length?`, since they already have the ${owns.join(" and ")}`:""}.`;
- }
- const kinds=new Map;for(const c of u){const n=c.name||TYPE[c.t];kinds.set(n,[c.id,(kinds.get(n)?.[1]||0)+1])}
- const sets=t=>t.split(", ").filter(x=>/viewing|Boar|Poetry|Purple|Bright \d|completes/.test(x));
- const list=[...kinds].map(([n,[i,k]])=>`${k>1?`${k} `:""}${n}`),got=[...new Set([...kinds].flatMap(([,[i]])=>sets(gains(i,[id],1))))];
- return `${list.join(" or ")} could take it${got.length?`, giving them ${got.join(" and ")}`:", but wouldn't score from it yet"}.`;
+// what the computer would score by taking this card off the field, or nothing
+function danger(id){
+ const seen=new Set([...G.hand[0],...G.field,...G.cap[0],...G.cap[1]]),had=yaku(G.cap[1]);
+ const worst=CARDS.filter(c=>c.m===CARDS[id].m&&!seen.has(c.id)).map(c=>{const after=[...G.cap[1],c.id,id];return{c,y:yaku(after).filter(x=>!had.some(z=>z[0]===x[0]&&z[1]>=x[1])),pts:total(after)-total(G.cap[1])}}).filter(x=>x.pts>0).sort((a,b)=>b.pts-a.pts)[0];
+ if(!worst)return "";
+ const{c,y,pts}=worst,part={"Moon viewing":["Sake cup","Moon"],"Flower viewing":["Sake cup","Curtain"]}[y[0]?.[0]];
+ const owns=part&&part.find(n=>G.cap[1].some(i=>CARDS[i].name===n));
+ return `If they have the ${!c.name||c.name==="Ribbon"?label(c.id):c.name}, they score ${pts}${owns?` with their ${owns}`:""}.`;
 }
-const seasonNote=()=>`you hold ${seasonHeld(0)} of the 4 ${MONTHS[G.round-1]} for the season`;
-// advice about putting a card on the field
-function discard(id,best){
- if(breaksSeason(0,id))return `Keep it, ${seasonNote()}. If they take one, your season is gone. ${risk(id)}`;
- const keep=id===best&&seasonHeld(0)>=2?`Keep your ${MONTHS[G.round-1]}, you hold ${seasonHeld(0)} of the 4 for the season. `:"";
- return `${keep}${risk(id)}`;
-}
-// the suggested move and why, then how the card she tapped (or the next best) compares
+// one line for the suggestion; a second only when it matters
 function lines(b){
- const opt=id=>b.all.filter(o=>o.id===id).sort((x,y)=>y.s-x.s)[0];
- const got=o=>{const m=matches(o.id);return m.length===2?[o.pick??bestOf(m)]:m};
- const move=o=>`${label(o.id)} takes ${got(o).map(short).join(" and ")}: ${gains(o.id,got(o))}`;
- if(!matches(b.id).length){
-  const first=`Best: put down ${label(b.id)}. ${discard(b.id,b.id)}`;
-  if(sel!==null&&sel!==b.id)return [first,`${label(sel)}: ${matches(sel).length?explain(sel):discard(sel,b.id)}`];
-  // with nothing tapped, warn about a card that would hand them points
-  const bad=G.hand[0].filter(x=>x!==b.id&&!matches(x).length).map(x=>[x,discard(x,b.id)]).find(([,t])=>t.startsWith("Don't"));
-  return bad?[first,`${label(bad[0])}: ${bad[1]}`]:[first];
+ const got=id=>{const m=matches(id);return m.length===2?[id===b.id&&b.pick!=null?b.pick:bestOf(m)]:m};
+ const play=id=>{const g=got(id),two=matches(id).length===2,choice=two||G.hand[0].filter(x=>matches(x).length).length>1,why=point(id,g);
+  return `Play ${label(id)}${two?`, take ${label(g[0])}`:""}${why&&(choice||/^(scores|blocks)/.test(why))?` · ${why}`:""}`};
+ const other=sel!==null&&label(sel)!==label(b.id)?sel:null;
+ if(matches(b.id).length){
+  if(other===null)return [play(b.id)];
+  const d=!matches(other).length&&danger(other);
+  return d?[play(b.id),`Keep ${label(other)}. ${d}`]:[play(b.id)];
  }
- const others=b.all.filter(o=>o.id!==b.id&&matches(o.id).length).sort((x,y)=>y.s-x.s);
- const n=unseenOf(CARDS[b.id].m);
- const first=`Best: ${move(b)}.${others.length?(n?` Take it now, ${n} unseen could get it.`:""):" Only available match."}`;
- let o=null,word="";
- if(sel!==null&&sel!==b.id){
-  if(!matches(sel).length)return [first,`${label(sel)}: ${discard(sel,b.id)}`];
-  o=opt(sel);word="Yours";
- }else if(others.length){o=others[0];word="Next"}
- if(!o)return [first];
- const wait=unseenOf(CARDS[o.id].m);
- return [first,`${word}: ${move(o)}. ${wait?`${got(b).map(short).join(" and ")} is worth more.`:"Can wait, only you can take it."}`];
+ const season=seasonHeld(0)>=2&&CARDS[b.id].m!==G.round-1,first=`Put down ${label(b.id)}${season?` · keeps your ${MONTHS[G.round-1]} for the season`:""}`;
+ if(other!==null){
+  const u=lockOn(0,other),d=danger(other);
+  const why=breaksSeason(0,other)?"You need it for the season.":d?d:u!==null&&holdFor(u)?`Only you can get the ${holdFor(u)}.`:"";
+  return why?[first,`Keep ${label(other)}. ${why}`]:[first];
+ }
+ // with nothing tapped, warn about a card that would hand them points
+ const bad=G.hand[0].filter(x=>x!==b.id&&!matches(x).length).map(x=>[x,danger(x)]).find(([,d])=>d);
+ return bad?[first,`Keep ${label(bad[0])}. ${bad[1]}`]:[first];
 }
 function guide(box){
  let text=[];
- if(choose){const x=bestOf(matches(G.pending));text=[`Take ${label(x)} · ${upper(reason(G.pending,[x]))}`]}
+ if(choose){const x=bestOf(matches(G.pending)),why=point(G.pending,[x]);text=[`Take ${label(x)}${why?` · ${why}`:""}`]}
  else if(!busy&&G.turn===0&&G.hand[0].length){
   const b=advancedMove(0);tip=b.id;text=lines(b);
  }
