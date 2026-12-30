@@ -244,15 +244,24 @@ function deal(){
 // three of a month share one spot, held under the first card's number
 const trio=c=>{const t=G.field.filter(f=>CARDS[f].m===CARDS[c].m);return t.length===3?t.sort((a,b)=>a-b):null};
 const head=c=>trio(c)?.[0]??c;
+// the top row is the computer's side, the bottom row is yours
+const tableCols=()=>typeof window!=="undefined"&&window.matchMedia?.("(pointer:coarse) and (max-height:500px) and (min-width:601px)").matches?9:6;
+function openSpot(s,p){
+ const cols=tableCols(),mine=p===1?0:cols,theirs=cols-mine;
+ for(const from of[mine,theirs])for(let i=from;i<from+cols;i++)if(s[i]==null)return i;
+ let i=cols*2;while(s[i]!=null)i++;return i;
+}
 function layout(){
  const items=G.field.filter(c=>head(c)===c);
- const cols=typeof window!=="undefined"&&window.matchMedia?.("(pointer:coarse) and (max-height:500px) and (min-width:601px)").matches?9:6;
+ const cols=tableCols(),fresh=!G.slots?.length;
  const s=Array.from(G.slots||[],c=>items.includes(c)?c:null);
  // a dealt stack goes at the far right and fans down into the row below
- if(!s.length)items.filter(c=>trio(c)).forEach((c,i)=>s[cols-1-i]=c);
+ if(fresh)items.filter(c=>trio(c)).forEach((c,i)=>s[cols-1-i]=c);
  s.slice(0,cols).forEach((c,i)=>{if(c!=null&&trio(c))s[i+cols]=-1});
  for(let i=0;i<s.length;i++)s[i]??=null;
- for(const c of items)if(!s.includes(c)){const gap=s.indexOf(null);if(gap<0)s.push(c);else s[gap]=c}
+ // a deal is split between the two sides; after that a card goes to whoever put it down
+ items.filter(c=>!s.includes(c)).forEach((c,n)=>{s[openSpot(s,fresh?(n%2?0:1):G.side?.[c]??0)]=c});
+ for(let i=0;i<s.length;i++)s[i]??=null;
  while(s.length&&s[s.length-1]===null)s.pop();
  return G.slots=s;
 }
@@ -270,7 +279,7 @@ const matches=id=>G.field.filter(f=>CARDS[f].m===CARDS[id].m);
 function resolve(p,id,pick){
  const m=matches(id);
  G.turnMoves.push({c:id,took:!m.length?[]:m.length===2?[pick]:m});
- if(!m.length){G.field.push(id);return `${label(id)} to the field`}
+ if(!m.length){G.field.push(id);(G.side??={})[id]=p;return `${label(id)} to the field`}
  const take=m.length===2?[pick]:m;
  G.field=G.field.filter(f=>!take.includes(f));G.cap[p].push(id,...take);
  return `${label(id)} takes ${take.map(label).join(", ")}`;
@@ -333,7 +342,7 @@ async function move(p,id,pick,from){
  const field=$("field"),nodes=take.map(onTable);
  let to;
  if(take.length){const r=rect(nodes[0]);to={left:r.left+r.width*.35,top:r.top+r.height*.14,width:r.width}}
- else{const open=G.slots.indexOf(null),slot=el(id,"mid");slot.style.visibility="hidden";if(open<0)field.append(slot);else field.replaceChild(slot,field.children[open]);to=rect(slot)}
+ else{const open=openSpot(G.slots,p),slot=el(id,"mid");slot.style.visibility="hidden";while(field.children.length<open)field.append(gap());if(open<field.children.length)field.replaceChild(slot,field.children[open]);else field.append(slot);to=rect(slot)}
  const card=ghost(id,color,from,to,380);
  await pause(380);if(t!==token)return;
  sfx("clack");
