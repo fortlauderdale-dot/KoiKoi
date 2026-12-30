@@ -151,6 +151,9 @@ body{--f:56px}#field{grid-template-columns:repeat(9,var(--f));min-height:var(--f
 @media (pointer:coarse) and (max-width:600px),(pointer:coarse) and (max-height:500px){.stack{width:var(--f);height:var(--fh)}
 #field .stack .card:nth-child(2){top:calc((var(--fh) + 5px)/2)}#field .stack .card:nth-child(3){top:calc(var(--fh) + 5px)}
 .stack>b{width:17px;height:17px;line-height:17px;font-size:11px}}
+#coach.help{height:58px;box-sizing:border-box;overflow:hidden;padding:3px 8px;font-size:13px;line-height:17px}
+#bLearn.go{background:var(--gold);color:#222}
+.rec{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px;text-align:right}.rec td,.rec th{padding:2px 4px}.rec td:first-child{text-align:left}
 </style></head><body>
 <header><b id="round"></b><span id="score"></span><span id="season" hidden></span><span class="sp"></span>
 <button id="bSound">Sound on</button><button id="bLearn">Learn</button><button id="bYaku">Points</button><button id="bLog" hidden>Log</button><button id="bCopy">Copy</button><button id="bNew">New game</button></header>
@@ -208,16 +211,22 @@ const LK="koikoi-lifetime";let life=0;
 try{life=Number(localStorage.getItem(LK))||0}catch(e){}
 const rounds=()=>G.total||6;
 const signed=n=>n>0?`+${n}`:`${n}`;
+const RK="koikoi-records";let records=[];
+try{records=JSON.parse(localStorage.getItem(RK))||[]}catch(e){}
+for(let i=0;i<3;i++)records[i]??={net:0,w:0,l:0,t:0};
+const recordTable=()=>`<table class="rec"><tr><th></th><th>Points</th><th>Wins</th><th>Losses</th><th>Ties</th></tr>${records.map((r,i)=>`<tr><td>${["Beginner","Intermediate","Advanced"][i]}</td><td>${signed(r.net)}</td><td>${r.w}</td><td>${r.l}</td><td>${r.t}</td></tr>`).join("")}</table>`;
 function bank(){
  if(G.learn||!G.over||G.round!==rounds()||G.counted)return;
- G.counted=true;life+=G.scores[0]-G.scores[1];
+ G.counted=true;const d=G.scores[0]-G.scores[1],r=records[G.level??1];life+=d;r.net+=d;r[d>0?"w":d<0?"l":"t"]++;
+ try{localStorage.setItem(RK,JSON.stringify(records))}catch(e){}
  try{localStorage.setItem(LK,String(life))}catch(e){}
  save();
 }
 function chooseGame(){
  if(G.learn)return modal("Start practice over?","",[["Cancel",resume],["Start over",()=>{token++;newGame(3,true)},true]],true);
  const pick=n=>[`${n} rounds`,()=>{token++;newGame(n)},n===6];
- modal("New game",(G.over&&G.round===rounds()?"":"<p>The game in progress will not count toward lifetime points.</p>")+`<b>Difficulty</b><div class="levels">${LEVELS.map((n,i)=>`<button id="lv${i}"${i===level?' class="go"':""}>${n}</button>`).join("")}</div><p><b>Rounds</b></p>`,[["Cancel",resume],pick(3),pick(6),pick(9),pick(12)],true);
+ modal("New game",(G.over&&G.round===rounds()?"":"<p>The game in progress will not count toward lifetime points.</p>")+`<b>Difficulty</b><div class="levels">${LEVELS.map((n,i)=>`<button id="lv${i}"${i===level?' class="go"':""}>${n}</button>`).join("")}</div><button id="bPractice">Practice rounds</button><p><b>Rounds</b></p>`,[["Cancel",resume],pick(3),pick(6),pick(9),pick(12)],true);
+ const pr=$("bPractice");if(pr)pr.onclick=()=>{dlg.close();switchMode(true)};
  LEVELS.forEach((n,i)=>{const b=$("lv"+i);if(b)b.onclick=()=>{level=i;try{localStorage.setItem("koikoi-level",i)}catch(e){}LEVELS.forEach((_,j)=>$("lv"+j).className=j===i?"go":"")}});
 }
 function newGame(total=6,learn=false){clearFx();copied=null;try{localStorage.removeItem(CK)}catch(e){}G={round:1,total,learn,level,scores:[0,0],dealer:learn?0:Math.random()<.5?0:1,log:[],results:[]};deal()}
@@ -386,12 +395,18 @@ function pass(){
  else G.turn=1-G.turn;
  busy=false;save();render();next();
 }
+function cardsFor(name,cap){
+ const named={"Boar, deer, butterflies":["Boar","Deer","Butterflies"],"Flower viewing":["Curtain","Sake cup"],"Moon viewing":["Moon","Sake cup"],"Poetry ribbons":["Poetry ribbon"],"Purple ribbons":["Purple ribbon"]}[name];
+ const type={Variety:"A",Ribbons:"R",Junk:"C"}[name]||(name.includes("brights")?"B":null);
+ return cap.filter(i=>named?named.includes(CARDS[i].name):type?CARDS[i].t===type:CARDS[i].m===G.round-1);
+}
+const breakdown=p=>yaku(G.cap[p]).map(([name,pts])=>`<div class="set"><div class="info"><b>${name} <span>${pts}</span></b></div><div class="pics">${cardsFor(name,G.cap[p]).map(i=>`<i>${face(CARDS[i])}</i>`).join("")}</div></div>`).join("");
 function stop(p){
- const list=yaku(G.cap[p]);let pts=total(G.cap[p]);const notes=list.map(y=>`${y[0]} ${y[1]}`);
- if(pts>=7&&stage()===3){pts*=2;notes.push("7 or more, doubled")}
- if(G.koi[1-p]){pts*=2;notes.push("Opponent had called koi koi, doubled")}
+ const list=yaku(G.cap[p]);let pts=total(G.cap[p]);const notes=list.map(y=>`${y[0]} ${y[1]}`),base=pts,extra=[];
+ if(pts>=7&&stage()===3){pts*=2;notes.push("7 or more, doubled");extra.push("7 or more, doubled")}
+ if(G.koi[1-p]){pts*=2;notes.push("Opponent had called koi koi, doubled");extra.push(`${who(1-p)} had called koi koi, doubled`)}
  sfx("win");
- G.scores[p]+=pts;G.over=true;G.dealer=p;G.result={winner:p,pts,text:notes.join("<br>")};
+ G.scores[p]+=pts;G.over=true;G.dealer=p;G.result={winner:p,pts,text:breakdown(p)+(extra.length?`<p>${extra.join("<br>")}<br><b>${base} became ${pts}</b></p>`:"")};
  log(`${who(p)} ${p===0?"stop":"stops"} for ${pts} (${notes.join("; ")})`);busy=false;save();bank();render();showResult();
 }
 const LEVELS=["Beginner","Intermediate","Advanced"];
@@ -617,7 +632,7 @@ function piles(n,cap){fill(n,[["C","Junk"],["R","Ribbons"],["A","Variety"],["B",
  head.textContent=`${title} ${list.length}`;list.forEach(i=>cards.append(el(i,`mini${(G.fresh||[]).includes(i)?" fresh":""}${sel!==null&&CARDS[i].m===CARDS[sel].m?" same":""}`)));box.append(head,cards);return box}))}
 function render(){
  $("round").textContent=G.learn?`Practice ${G.round} of 3  ·  ${["Matching","Koi koi","Full rules"][G.round-1]}`:`Round ${G.round} of ${rounds()}  ·  Season: ${MONTHS[G.round-1]}`;
- $("bLearn").textContent=G.learn?"Exit practice":"Learn";
+ $("bLearn").textContent=G.learn?"Exit practice":help?"Learn on":"Learn off";$("bLearn").className=help&&!G.learn?"go":"";
  const sn=$("season");sn.hidden=stage()!==3;
  if(!sn.hidden){sn.title=`Season: ${MONTHS[G.round-1]}`;sn.innerHTML=face(CARDS[(G.round-1)*4+3])}
  $("score").textContent=`You ${G.scores[0]}  ·  Computer ${G.scores[1]}${G.learn?"":`  ·  Lifetime ${signed(life)}`}${G.koi[0]?"  ·  You called koi koi":""}${G.koi[1]?"  ·  Computer called koi koi":""}`;
@@ -645,6 +660,10 @@ function reason(id,got){
  if(!got.length)return "nothing matches, and this is the card you lose the least by giving up";
  const all=[id,...got],before=yaku(G.cap[0]).map(y=>y[0]),made=yaku([...G.cap[0],...all]).filter(y=>!before.includes(y[0]));
  if(made.length)return `it completes ${made.map(y=>y[0]).join(" and ")}`;
+ for(const[set,names]of[["Boar, deer, butterflies",["Boar","Deer","Butterflies"]],["Moon viewing",["Moon","Sake cup"]],["Flower viewing",["Curtain","Sake cup"]],["Poetry ribbons",["Poetry ribbon"]],["Purple ribbons",["Purple ribbon"]]]){
+  const holds=p=>G.cap[p].some(i=>names.includes(CARDS[i].name));
+  if(holds(1)&&!holds(0)&&got.length&&all.some(i=>names.includes(CARDS[i].name)))return `it blocks the computer's ${set}`;
+ }
  const c=CARDS[bestOf(all)];
  if(c.t==="B")return `${label(c.id)} is a bright, the biggest points`;
  if(c.name==="Sake cup")return "the sake cup scores 5 with the curtain or the moon";
@@ -664,8 +683,25 @@ function goals(){
  return list.filter(g=>g[1]>0&&g[1]<g[2]).sort((a,b)=>b[1]/b[2]-a[1]/a[2]).slice(0,3).map(g=>`${g[0]} ${g[1]} of ${g[2]}`).join("  ·  ");
 }
 let hint=false,tip=null;
+const HK="koikoi-help";let help=false;try{help=localStorage.getItem(HK)==="on"}catch(e){}
+function advice(){
+ const stopNow=takesPoints(0,2,total(G.cap[0]));
+ return `<p><b>Suggestion: ${stopNow?"stop":"koi koi"}.</b> ${stopNow?"Playing on looks likely to get you less than you have now.":"Playing on looks likely to get you more than you have now."}</p>`;
+}
+function guide(box){
+ let text="";
+ if(choose){const x=bestOf(matches(G.pending));text=`Take ${label(x)}, because ${reason(G.pending,[x])}.`}
+ else if(!busy&&G.turn===0){
+  const b=sel===null?advancedMove(0):null,id=b?b.id:sel,m=matches(id),x=m.length===2?(b?.pick??bestOf(m)):null,got=m.length===2?[x]:m;
+  const why=!got.length&&G.hand[0].some(c=>matches(c).length)?"it matches nothing, so it stays on the table":reason(id,got);
+  if(b){tip=id;text=`Try ${label(id)}${got.length?` to take ${got.map(label).join(", ")}`:""}, because ${why}.`}
+  else text=`${!got.length?"Click it again to put it down":m.length===2?`Click ${label(x)}`:"Click it again to take it"}: ${why}.`;
+ }
+ const p=document.createElement("p");p.textContent=text;box.replaceChildren(p);
+}
 function coach(){
- const box=$("coach");box.hidden=!G.learn||G.over;tip=null;if(box.hidden)return;
+ const box=$("coach");box.hidden=!(G.learn||help)||G.over;box.className=G.learn?"":"help";tip=null;if(box.hidden)return;
+ if(!G.learn)return guide(box);
  let text="",ask=false;
  if(choose)text="Two table cards match the flipped card. Click the one you want.";
  else if(busy||G.turn!==0)text="Computer's turn.";
@@ -704,7 +740,7 @@ function modal(title,body,buttons,lock){
 }
 function askKoi(){
  busy=true;G.asking=true;save();
- modal("Koi koi?",yaku(G.cap[0]).map(y=>`${y[0]} ${y[1]}`).join("<br>")+`<p><b>Total: ${total(G.cap[0])} points</b></p><p>Cards left in your hand: ${G.hand[0].length}</p>${G.learn?`<p><b>Stop</b> takes these points and ends the round. <b>Koi koi</b> keeps playing for more, but if the computer scores first you get nothing this round and its points double.</p>`:""}`,[
+ modal("Koi koi?",breakdown(0)+(help&&!G.learn?advice():"")+`<p><b>Total: ${total(G.cap[0])} points</b></p><p>Cards left in your hand: ${G.hand[0].length}</p>${G.learn?`<p><b>Stop</b> takes these points and ends the round. <b>Koi koi</b> keeps playing for more, but if the computer scores first you get nothing this round and its points double.</p>`:""}`,[
   ["Look at board",()=>{render();const s=$("status"),n=document.createElement("button");n.textContent="Koi koi or stop?";n.className="go";n.onclick=askKoi;s.textContent="";s.append(n)}],
   ["Stop and score",()=>{G.asking=false;stop(0)}],
   ["Koi koi",()=>{G.asking=false;G.koi[0]=true;log("You called koi koi");pass()},true]],true);
@@ -775,7 +811,7 @@ function switchMode(learn){
  let seen;try{seen=localStorage.getItem(SEEN)}catch(e){}
  if(learn&&!seen)intro();
 }
-$("bLearn").onclick=()=>switchMode(!G.learn);
+$("bLearn").onclick=()=>{if(G.learn)return switchMode(false);help=!help;try{localStorage.setItem(HK,help?"on":"off")}catch(e){}render()};
 function boot(){let m;try{m=localStorage.getItem(MK)}catch(e){}switchMode(m==="learn")}
 boot();
 </script></body></html>
