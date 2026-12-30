@@ -247,6 +247,43 @@ dialog .row.thirds button{font-weight:700}
 .shout{position:fixed;left:0;right:0;top:36%;margin:0 auto;width:max-content;z-index:40;pointer-events:none;background:#fff;color:#222;font-weight:800;font-size:26px;padding:14px 22px;border-radius:26px;box-shadow:0 8px 28px #000a}
 .shout::before{content:"";position:absolute;left:28px;top:-14px;border:solid transparent;border-width:0 10px 16px;border-bottom-color:#fff}
 #status:has(button){display:flex;justify-content:center;align-items:center;gap:8px;margin:4px 0}
+
+@media (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+html,body{height:100dvh;overflow:hidden;box-sizing:border-box}
+body{display:flex;flex-direction:column;--f:50px;--fh:80px}
+header{flex:none;display:flex;flex-wrap:nowrap;align-items:center;gap:8px;padding:2px 8px;margin:0;min-height:0}
+header #round{flex:none;font-size:13px}#score{flex:none;width:auto;height:auto;font-size:13px;max-width:none}
+main>#season{grid-area:season;position:static;align-self:center;justify-self:center;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;padding:0;font-size:11px;line-height:13px}main>#season[hidden]{display:none}main>#season .face{width:42px;height:66px}main>#season .scol{display:flex;flex-direction:column;align-items:center;gap:3px}
+header .sp{flex:1}header button{flex:none;font-size:11px;padding:4px 8px;min-height:0}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 54px 410px;grid-template-rows:auto auto auto auto 1fr;grid-template-areas:"ohand season table" "ocap season table" "ocap coach coach" "mcap status status" "mcap hand hand";column-gap:8px;padding:0 6px 4px;align-content:start;max-width:none;width:auto;margin:0}
+.zone{margin:0}
+#ohand{grid-area:ohand;height:36px;min-height:0;padding:0;margin:0 0 2px;justify-content:center;gap:3px}#ohand .card{--w:min(26px,calc((100vw - 530px)/8));width:var(--w);height:36px}
+#ocap{grid-area:ocap;align-self:start}#mcap{grid-area:mcap;align-self:end;margin-top:4px}
+main .pile{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+main .pile>div:nth-child(1){order:1;grid-column:span 4}main .pile>div:nth-child(4){order:2;grid-column:span 2}main .pile>div:nth-child(2){order:3;grid-column:span 3}main .pile>div:nth-child(3){order:4;grid-column:span 3}
+main .pile>div{display:flex;flex-direction:column;align-items:stretch;min-width:0;padding:2px 5px 3px;margin:0;overflow:hidden}
+main .pile h3{font-size:11px;line-height:13px;margin:0;text-align:left}main .pile .subline{position:static;font-size:8px;line-height:10px;height:10px;margin:0;white-space:nowrap;letter-spacing:-.2px;text-align:left}
+main #ocap>div>div,main #mcap>div>div{min-height:36px;height:36px;padding:0 0 0 8px;flex-wrap:nowrap;justify-content:flex-start}
+main #ocap>div>div:has(>:nth-child(5))>:nth-child(n+2),main #mcap>div>div:has(>:nth-child(5))>:nth-child(n+2){margin-left:-15px}
+main .pile .card{--w:21px;width:21px;height:34px}main .pile .card .face{width:19px;height:30px}
+.table{grid-area:table;padding:5px 10px;margin:0;align-self:start;justify-self:end;width:max-content;justify-content:center;gap:10px}
+#field:has(>:nth-child(13)){grid-template-columns:repeat(7,var(--f))}#field:has(>:nth-child(15)){grid-template-columns:repeat(8,var(--f))}
+.table #drawn{width:var(--f)}
+#field{grid-template-columns:repeat(6,var(--f));grid-auto-rows:var(--fh);gap:4px;min-height:calc(var(--fh)*2 + 4px)}
+.table .card{--w:var(--f);height:var(--fh)}.table .card .face{width:38px;height:60px}
+#field .stack .card:nth-child(2){top:calc((var(--fh) + 4px)/2)}#field .stack .card:nth-child(3){top:calc(var(--fh) + 4px)}
+#coach{grid-area:coach;margin:3px 0 0}#coach.help{height:36px;min-height:36px;font-size:11.5px;line-height:15px;padding:3px 8px;overflow:auto}
+#coach[hidden]{display:block;visibility:hidden}
+#status{grid-area:status;height:16px;min-height:16px;font-size:11px;padding:0;margin:0}
+#hand{grid-area:hand;display:flex;justify-content:center;gap:6px;padding-top:6px;min-height:0;align-self:start}
+#hand .card{--w:52px;width:52px;height:84px}#hand .card .t{font-size:7px;letter-spacing:-.6px}#hand .card .face{width:40px;height:62px}
+#hand .card .no{display:none}#hand .card .mn{display:inline}#hand .card .m{font-size:8px;letter-spacing:-.3px}#hand .card[title*="Chrysanthemum"] .m{font-size:6.5px;letter-spacing:-.5px}.card .t{letter-spacing:-.5px}
+.table .card .t{font-size:7px;letter-spacing:-.5px}
+
+dialog{max-height:calc(100dvh - 10px);padding:10px 20px}dialog[open] .row:last-child{bottom:-10px;padding:6px 0}
+.ng .top{margin:-2px 0 2px}.ng .fan{height:38px;padding-top:2px}.ng .fan .face{width:22px;height:34px;margin:0 -2px}.ng h3{font-size:19px;margin:0}
+.ng p,.ng h4{margin:3px 0}.ng button:not(.x){padding-top:5px;padding-bottom:5px;min-height:0}.ng .row{margin-top:6px}
+}
 </style></head><body>
 <header><b id="round"></b><span id="score"></span><span id="season" hidden></span><span class="sp"></span>
 <button id="bSound" aria-label="Sound on">Sound</button><button id="bLearn">Learn</button><button id="bYaku">Points</button><button id="bLog" hidden>Log</button><button id="bCopy">Copy</button><button id="bNew">New game</button></header>
@@ -348,7 +385,7 @@ function deal(){
 const trio=c=>{const t=G.field.filter(f=>CARDS[f].m===CARDS[c].m);return t.length===3?t.sort((a,b)=>a-b):null};
 const head=c=>trio(c)?.[0]??c;
 // the top row is the computer's side, the bottom row is yours
-const tableCols=()=>typeof window!=="undefined"&&window.matchMedia?.("(pointer:coarse) and (max-height:500px) and (min-width:601px)").matches?9:6;
+const tableCols=()=>typeof window!=="undefined"&&window.matchMedia?.("(pointer:coarse) and (max-height:500px) and (min-width:601px)").matches?6:6;
 function openSpot(s,p){
  const cols=tableCols(),mine=p===1?0:cols,theirs=cols-mine;
  for(const from of[mine,theirs])for(let i=from;i<from+cols;i++)if(s[i]==null)return i;
@@ -496,7 +533,7 @@ function finishTurn(p){
  if(m.length===2&&p===0){G.pending=card;G.drawn=card;save();return askDraw()}
  endDraw(p,card,m.length===2?bestOf(m):undefined);
 }
-function askDraw(){busy=true;choose={ids:matches(G.pending),card:G.pending};G.msg=`Flipped ${label(G.pending)}. Choose which card it takes.`;render()}
+function askDraw(){busy=true;choose={ids:matches(G.pending),card:G.pending};G.msg="Tap the card you want to take.";render()}
 async function endDraw(p,card,pick){
  const t=token,d=$("drawn"),shown=G.drawn!==null,n=d.children&&d.children[shown?1:0];
  let from=document.body&&n?rect(n):null;
@@ -964,7 +1001,7 @@ function lines(b){
   const d=!matches(other).length&&danger(other);
   return d?[play(b.id),`Keep ${label(other)}. ${d}`]:[play(b.id)];
  }
- const season=seasonHeld(0)>=2&&CARDS[b.id].m!==G.round-1,first=`Put down ${label(b.id)}${season?` · keeps your ${MONTHS[G.round-1]} for the season`:""}`;
+ const season=seasonHeld(0)>=2&&CARDS[b.id].m!==G.round-1&&G.hand[0].some(i=>CARDS[i].m===G.round-1),first=`Put down ${label(b.id)}${season?` · keeps your ${MONTHS[G.round-1]} for the season`:""}`;
  if(other!==null){
   const u=lockOn(0,other),d=danger(other);
   const why=breaksSeason(0,other)?"You need it for the season.":d?d:u!==null&&holdFor(u)?`Only you can get the ${holdFor(u)}.`:"";
@@ -976,7 +1013,7 @@ function lines(b){
 }
 function guide(box){
  let text=[];
- if(choose){const x=bestOf(matches(G.pending)),why=point(G.pending,[x]);text=[`Take ${label(x)}${why?` · ${why}`:""}`]}
+ if(choose){const x=bestOf(matches(G.pending)),w=point(G.pending,[x]),why=(!w||w.startsWith("toward"))&&CARDS[x].t==="B"&&CARDS[x].name!=="Rain man"?"gets a Bright":w;text=[`Take ${label(x)}${why?` · ${why}`:""}`]}
  else if(!busy&&G.turn===0&&G.hand[0].length){
   const b=advancedMove(0);tip=b.id;text=lines(b);
  }
@@ -1101,4 +1138,4 @@ function switchMode(learn){
 $("bLearn").onclick=()=>{if(G.learn)return switchMode(false);help=!help;try{localStorage.setItem(HK,help?"on":"off")}catch(e){}render()};
 function boot(){let m;try{m=localStorage.getItem(MK)}catch(e){}switchMode(m==="learn")}
 boot();
-</script></body></html>
+</script><script>{const q=matchMedia("(pointer:coarse) and (orientation:landscape) and (max-height:500px)"),put=()=>{const s=document.getElementById("season"),m=document.querySelector("main"),h=document.querySelector("header");if(q.matches)m.prepend(s);else h.insertBefore(s,h.querySelector(".sp"))};q.addEventListener("change",put);put()}</script></body></html>
