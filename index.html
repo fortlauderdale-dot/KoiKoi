@@ -877,10 +877,10 @@ function tipLine(id,x){
 function gains(id,got,p=0){
  const cards=[id,...got],after=[...G.cap[p],...cards],C=after.map(i=>CARDS[i]),theirs=G.cap[1-p].map(i=>CARDS[i]),out=[];
  const had=yaku(G.cap[p]).map(y=>y[0]),made=yaku(after).map(y=>y[0]).filter(y=>!had.includes(y));
- if(made.length)out.push(`completes ${made.join(" and ")}`);
+ if(made.length)out.push(`completes ${made.join(" and ").replace("Boar, deer, butterflies","Boar·Deer·Bfly")}`);
  const adds=names=>cards.some(i=>names.includes(CARDS[i].name)),has=(list,names)=>list.filter(c=>names.includes(c.name)).length;
- for(const[set,names,size]of[["Moon viewing",["Moon","Sake cup"],2],["Flower viewing",["Curtain","Sake cup"],2],["Boar, deer, bfly",["Boar","Deer","Butterflies"],3],["Poetry",["Poetry Ribbon"],3],["Purple",["Purple Ribbon"],3]]){
-  if(!adds(names)||made.some(m=>m.startsWith(set)))continue;
+ for(const[set,names,size]of[["Moon viewing",["Moon","Sake cup"],2],["Flower viewing",["Curtain","Sake cup"],2],["Boar·Deer·Bfly",["Boar","Deer","Butterflies"],3],["Poetry",["Poetry Ribbon"],3],["Purple",["Purple Ribbon"],3]]){
+  if(!adds(names)||made.some(m=>m.startsWith(set)||(set==="Boar·Deer·Bfly"&&m.startsWith("Boar"))))continue;
   const mine=names.length>1?names.filter(n=>C.some(c=>c.name===n)).length:has(C,names),them=has(theirs,names);
   if(!them)out.push(`${set} ${mine}/${size}`);else if(mine===1)out.push(`blocks their ${set}`);
  }
@@ -898,14 +898,15 @@ function risk(id){
  const seen=new Set([...G.hand[0],...G.field,...G.cap[0],...G.cap[1]]),u=CARDS.filter(c=>c.m===CARDS[id].m&&!seen.has(c.id));
  if(!u.length)return "Safe, nothing unseen can take it.";
  const kinds=new Map;for(const c of u){const n=c.name||TYPE[c.t];kinds.set(n,[c.id,(kinds.get(n)?.[1]||0)+1])}
- const list=[...kinds].map(([n,[i,k]])=>{const g=gains(i,[id],1).split(", ").filter(x=>/viewing|Boar|Poetry|Purple|Bright \d|completes/.test(x))[0];return `${k>1?`${k} `:""}${n}${g?` (their ${g})`:""}`});
- return `Could be taken by: ${list.join(" or ")}.`;
+ const sets=t=>t.split(", ").filter(x=>/viewing|Boar|Poetry|Purple|Bright \d|completes/.test(x));
+ const list=[...kinds].map(([n,[i,k]])=>`${k>1?`${k} `:""}${n}`),got=[...new Set([...kinds].flatMap(([,[i]])=>sets(gains(i,[id],1))))];
+ return `${list.join(" or ")} could take it${got.length?`, giving them ${got.join(" and ")}`:""}.`;
 }
 const seasonNote=()=>`you hold ${seasonHeld(0)} of the 4 ${MONTHS[G.round-1]} for the season`;
 // advice about putting a card on the field
 function discard(id,best){
  if(breaksSeason(0,id))return `Keep it, ${seasonNote()}. If they take one, your season is gone. ${risk(id)}`;
- const keep=id===best&&seasonHeld(0)>=2?`Keeps your season: ${seasonNote()}. `:"";
+ const keep=id===best&&seasonHeld(0)>=2?`Keep your ${MONTHS[G.round-1]}, you hold ${seasonHeld(0)} of the 4 for the season. `:"";
  return `${keep}${risk(id)}`;
 }
 // the suggested move and why, then how the card she tapped (or the next best) compares
