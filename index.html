@@ -184,8 +184,8 @@ header #round{flex:0 0 auto;line-height:38px}
 }
 .set>div.info:first-child b{display:flex;justify-content:space-between;align-items:center;gap:6px}.set b span{flex:none}
 #coach.help p+p{margin-top:3px;opacity:.85}
-.table #drawn{align-self:center;position:relative}
-#drawn .card.mid:not(.back){position:absolute;left:0;top:calc(50% + 3px);z-index:2}
+.table #drawn{align-self:stretch;justify-content:center;position:relative}
+#drawn .card.mid:not(.back){position:absolute;left:0;bottom:0;z-index:2}
 .subline .no{text-decoration:line-through;text-decoration-color:#ff4d3d;text-decoration-thickness:1px}
 .ng{text-align:center}.ng .top{position:relative;margin:-4px 0 10px}
 .ng .x{position:absolute;right:-4px;top:-4px;width:32px;height:32px;padding:0;border-radius:50%;font-size:20px;line-height:1;z-index:2}
@@ -539,12 +539,12 @@ async function endDraw(p,card,pick){
  let from=document.body&&n?rect(n):null;
  busy=true;G.drawn=null;say(p,p?"Computer's turn":"Your turn");
  if(from&&!shown){
-  // computer's flips turn over toward the top, yours toward the bottom
-  const side={left:from.left,top:from.top+(p?-1:1)*(from.height/2+3),width:from.width,height:from.height};
+  // the flipped card turns over in that player's corner of the table: computer top, you bottom
+  const box=rect(d.parentElement),side={left:from.left,top:p?box.top+4:box.top+box.height-from.height-4,width:from.width,height:from.height};
   if(!still()){
-   const g=el(card,"mid ghost "+(p?"red":"mine"));document.body.append(g);g.style.left=side.left+"px";g.style.top=side.top+"px";
-   g.animate([{transform:`translate(0,${from.top-side.top}px) scaleX(.05)`},{transform:"translate(0,0) scaleX(1)"}],{duration:320,easing:"ease-out",fill:"both"});
-   sfx("clack");await pause(700);g.remove();if(t!==token)return;
+   const g=el(card,"mid ghost "+(p?"red":"mine"));document.body.append(g);g.style.left=side.left+"px";g.style.top=side.top+"px";g.style.transformOrigin="center";
+   g.animate([{transform:"scaleX(.05)"},{transform:"scaleX(1)"}],{duration:320,easing:"ease-out",fill:"both"});
+   sfx("clack");await pause(850);g.remove();if(t!==token)return;
   }
   from=side;
  }
