@@ -156,6 +156,11 @@ body{--f:56px}#field{grid-template-columns:repeat(9,var(--f));min-height:var(--f
 .rec{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px;text-align:right}.rec td,.rec th{padding:2px 4px}.rec td:first-child{text-align:left}
 #bSound{position:relative}
 #bSound.off::after{content:"✕";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px;line-height:1;font-weight:700;color:#ff3b30;opacity:.9;pointer-events:none}
+#season{display:flex;align-items:center;gap:6px;border:0;background:none;padding:0;line-height:1;font-size:14px;font-weight:700}#season[hidden]{display:none}
+#season .face{border:2px solid var(--line);border-radius:5px}
+@media (pointer:coarse) and (max-width:600px){header #round{flex-basis:100%}#score{width:calc(100% - 100px);height:1.35em;white-space:nowrap}#season{font-size:13px;bottom:2px}#season .face{width:24px;height:38px}
+#hand .card.long .t{font-size:calc((100vw - 90px)/5.6*.125);letter-spacing:-.5px;padding-left:0;padding-right:0;white-space:nowrap}}
+@media (pointer:coarse) and (max-width:600px){#hand .card[title*="Chrysanthemum"] .m{font-size:6.3px;letter-spacing:-.6px}}
 </style></head><body>
 <header><b id="round"></b><span id="score"></span><span id="season" hidden></span><span class="sp"></span>
 <button id="bSound" aria-label="Sound on">Sound</button><button id="bLearn">Learn</button><button id="bYaku">Points</button><button id="bLog" hidden>Log</button><button id="bCopy">Copy</button><button id="bNew">New game</button></header>
@@ -227,7 +232,7 @@ function bank(){
 function chooseGame(){
  if(G.learn)return modal("Start practice over?","",[["Cancel",resume],["Start over",()=>{token++;newGame(3,true)},true]],true);
  const pick=n=>[`${n} rounds`,()=>{token++;newGame(n)},n===6];
- modal("New game",(G.over&&G.round===rounds()?"":"<p>The game in progress will not count toward lifetime points.</p>")+`<b>Difficulty</b><div class="levels">${LEVELS.map((n,i)=>`<button id="lv${i}"${i===level?' class="go"':""}>${n}</button>`).join("")}</div><button id="bPractice">Practice rounds</button><p><b>Rounds</b></p>`,[["Cancel",resume],pick(3),pick(6),pick(9),pick(12)],true);
+ modal("New game",(G.over&&G.round===rounds()?"":"<p>The game in progress will not count toward lifetime points.</p>")+`<p>Lifetime points: <b>${signed(life)}</b></p><b>Difficulty</b><div class="levels">${LEVELS.map((n,i)=>`<button id="lv${i}"${i===level?' class="go"':""}>${n}</button>`).join("")}</div><button id="bPractice">Practice rounds</button><p><b>Rounds</b></p>`,[["Cancel",resume],pick(3),pick(6),pick(9),pick(12)],true);
  const pr=$("bPractice");if(pr)pr.onclick=()=>{dlg.close();switchMode(true)};
  LEVELS.forEach((n,i)=>{const b=$("lv"+i);if(b)b.onclick=()=>{level=i;try{localStorage.setItem("koikoi-level",i)}catch(e){}LEVELS.forEach((_,j)=>$("lv"+j).className=j===i?"go":"")}});
 }
@@ -629,7 +634,7 @@ function sparkle(){
 function el(id,cls,fn){
  const d=document.createElement("div");
  if(id===null){d.className="card back "+cls;return d}
- const c=CARDS[id];d.className=`card ${c.t} ${c.name==="Purple ribbon"?"blue":""} ${cls}`;d.title=label(id);
+ const c=CARDS[id];d.className=`card ${c.t} ${c.name==="Purple ribbon"?"blue":""} ${cls}${/ (ribbon)$/.test(c.name)?" long":""}`;d.title=label(id);
  d.innerHTML=`<span class="m"><span class="no">${c.m+1} </span><span class="mn">${MONTHS[c.m]}</span></span>${face(c)}${c.t==="B"||c.t==="A"?`<span class="nm">${c.name}</span><span class="t">${TYPE[c.t]}</span>`:`<span class="t">${c.name||TYPE[c.t]}</span>`}`;
  if(fn){d.onclick=()=>fn(id);d.tabIndex=0;d.onkeydown=e=>{if(e.key==="Enter")fn(id)}}
  return d;
@@ -643,11 +648,11 @@ function piles(n,cap){fill(n,[["C","Junk"],["R","Ribbons"],["A","Variety"],["B",
  const box=document.createElement("div"),head=document.createElement("h3"),cards=document.createElement("div");
  head.textContent=`${title} ${list.length}`;list.forEach(i=>cards.append(el(i,`mini${(G.fresh||[]).includes(i)?" fresh":""}${sel!==null&&CARDS[i].m===CARDS[sel].m?" same":""}`)));box.append(head,cards);return box}))}
 function render(){
- $("round").textContent=G.learn?`Practice ${G.round} of 3  ·  ${["Matching","Koi koi","Full rules"][G.round-1]}`:`Round ${G.round} of ${rounds()}  ·  Season: ${MONTHS[G.round-1]}`;
+ $("round").textContent=G.learn?`Practice ${G.round} of 3  ·  ${["Matching","Koi koi","Full rules"][G.round-1]}`:`Round ${G.round} of ${rounds()}`;
  $("bLearn").textContent=G.learn?"Exit practice":help?"Learn on":"Learn off";$("bLearn").className=help&&!G.learn?"go":"";
  const sn=$("season");sn.hidden=stage()!==3;
- if(!sn.hidden){sn.title=`Season: ${MONTHS[G.round-1]}`;sn.innerHTML=face(CARDS[(G.round-1)*4+3])}
- $("score").textContent=`You ${G.scores[0]}  ·  Computer ${G.scores[1]}${G.learn?"":`  ·  Lifetime ${signed(life)}`}${G.koi[0]?"  ·  You called koi koi":""}${G.koi[1]?"  ·  Computer called koi koi":""}`;
+ if(!sn.hidden){sn.title=`Season: ${MONTHS[G.round-1]}`;sn.innerHTML="<span>Season:</span>"+face(CARDS[(G.round-1)*4+3])}
+ $("score").textContent=`You ${G.scores[0]}  ·  Computer ${G.scores[1]}${G.koi[0]||G.koi[1]?`  ·  Koi koi: ${[G.koi[0]&&"you",G.koi[1]&&"computer"].filter(Boolean).join(" and ")}`:""}`;
  fill($("ohand"),G.hand[1].map(()=>el(null,"mini")));
  piles($("ocap"),G.cap[1]);piles($("mcap"),G.cap[0]);
  const act=choose?choose.ids:sel!==null?matches(sel):[];
