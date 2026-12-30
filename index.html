@@ -339,7 +339,7 @@ function deal(){
  let d;do{d=[...Array(48).keys()];for(let i=47;i;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
   var h=[d.splice(0,8),d.splice(0,8)],f=d.splice(0,8);
  }while([f,h[0],h[1]].some(z=>MONTHS.some((_,m)=>z.filter(i=>CARDS[i].m===m).length===4)));
- Object.assign(G,{deck:d,hand:h,field:f,cap:[[],[]],best:[0,0],koi:[false,false],turn:G.dealer,drawn:null,over:false,turnMoves:[],fresh:[],tone:"",after:null,msg:""});
+ Object.assign(G,{song:pickSong(G.song),deck:d,hand:h,field:f,cap:[[],[]],best:[0,0],koi:[false,false],turn:G.dealer,drawn:null,over:false,turnMoves:[],fresh:[],tone:"",after:null,msg:""});
  log(`${who(G.dealer)} deals first. Your hand: ${h[0].map(label).join(", ")}. Field: ${f.map(label).join(", ")}`);
  clearFx();sel=choose=null;busy=false;G.slots=[];sortAll();save();render();next();
 }
@@ -394,6 +394,22 @@ const buf={},gain={},LOUD={calm:.45,koi:.9,tense:.35,clack:.6,win:.6,match:.5};
 try{quiet=localStorage.getItem(SK)==="off"}catch(e){}
 const AC=typeof window!=="undefined"&&(window.AudioContext||window.webkitAudioContext);
 // called from a tap or click, which is the only time a phone lets audio start
+// one song per round, picked at random; the extra ones load from the music folder when needed
+const SONGS=["calm","deep-blue","piano","koto","home","friends","peaceful","sand-castles","summer","innocence"],asked={};
+const pickSong=last=>{const list=SONGS.filter(x=>x!==last);return list[Math.random()*list.length|0]};
+function calmSong(){
+ if(!G.song){G.song=pickSong();save()}
+ const k=G.song;
+ if(k==="calm"||asked[k]==="failed")return "calm";
+ if(!buf[k]&&!asked[k]){
+  asked[k]="loading";
+  fetch(`music/${k}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>new Promise((ok,no)=>ctx.decodeAudioData(a,ok,no))).then(b=>{
+   // keep one extra song in memory at a time, so a phone doesn't run short
+   for(const x of SONGS.slice(1))if(x!==G.song&&x!==playing?.name){delete buf[x];delete asked[x]}
+   buf[k]=b;LOUD[k]=LOUD.calm;delete asked[k];music()}).catch(()=>{asked[k]="failed";music()});
+ }
+ return k;
+}
 function wake(){
  if(!AC)return;
  if(!ctx){
@@ -413,7 +429,7 @@ function start(name,loop){
 function sfx(n){if(quiet||!ctx||!buf[n])return;start(n,false)}
 function music(){
  if(!ctx||!G)return;
- wanted=quiet?null:G.over?"calm":G.koi[0]||G.koi[1]?"koi":G.hand.every(h=>h.length<=3)?"tense":"calm";
+ wanted=quiet?null:G.over?calmSong():G.koi[0]||G.koi[1]?"koi":G.hand.every(h=>h.length<=3)?"tense":calmSong();
  if(playing?.name===wanted||(wanted&&!buf[wanted]))return;
  const now=ctx.currentTime;
  if(playing){playing.g.gain.setValueAtTime(playing.g.gain.value,now);playing.g.gain.linearRampToValueAtTime(0,now+.6);playing.src.stop(now+.65);playing=null}
