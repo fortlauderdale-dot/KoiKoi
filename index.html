@@ -571,9 +571,11 @@ function takesPoints(p,lv,pts){
  if(stage()<3||left<=1)return true;
  // a beginner chases a big hand and ignores the danger
  if(lv===0)return pts>=10||Math.random()<.2;
- if(lv===1)return !!(G.koi[p]||left<=2||pts>=7||(pts>=5&&(close||left<5))||(close&&left<4));
+ // plays on with a small hand unless you have called koi koi or are close late in the round
+ if(lv===1)return !!(G.koi[o]||pts>=7||(close&&left<=3));
  let now=pts;if(now>=7)now*=2;if(G.koi[o])now*=2;
- return koiValue(p)<=now*1.05;
+ // the computer takes a few more chances; your suggestion in Learn stays strict
+ return koiValue(p)<=now*(p===1?.65:1.05);
 }
 function bestMove(p){
   const hand=G.hand[p],seen=new Set([...hand,...G.field,...G.cap[0],...G.cap[1]]);
