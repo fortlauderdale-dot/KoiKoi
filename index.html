@@ -474,18 +474,22 @@ function koiValue(p){
 function chooseMove(p,lv){
  const hand=G.hand[p];
  if(lv===2)return searchMove(p);
- // a beginner often just plays whatever catches the eye
- if(lv===0&&Math.random()<.65){
-  const hit=hand.filter(i=>matches(i).length),from=hit.length&&Math.random()<.7?hit:hand;
-  const id=from[Math.random()*from.length|0],m=matches(id);
-  return {id,pick:m.length===2?m[Math.random()*2|0]:null};
+ // a beginner grabs the flashiest card in reach and often misses the better play
+ if(lv===0){
+  const hit=hand.filter(i=>matches(i).length),random=Math.random()<.35;
+  if(!hit.length){if(random)return {id:hand[Math.random()*hand.length|0],pick:null};return bestMove(p)}
+  const flash=i=>Math.max(value(i),...matches(i).map(value));
+  const id=random?hit[Math.random()*hit.length|0]:hit.reduce((a,b)=>flash(b)>flash(a)?b:a),m=matches(id);
+  return {id,pick:m.length===2?bestOf(m):null};
  }
  return bestMove(p);
 }
 // true to take the points now, false to call koi koi
 function takesPoints(p,lv,pts){
  const left=G.hand[p].length,o=1-p,close=near(o);
- if(lv===0||stage()<3||left<=1)return true;
+ if(stage()<3||left<=1)return true;
+ // a beginner chases a big hand and ignores the danger
+ if(lv===0)return pts>=10||Math.random()<.2;
  if(lv===1)return !!(G.koi[p]||left<=2||pts>=7||(pts>=5&&(close||left<5))||(close&&left<4));
  let now=pts;if(now>=7)now*=2;if(G.koi[o])now*=2;
  return koiValue(p)<=now*1.05;
