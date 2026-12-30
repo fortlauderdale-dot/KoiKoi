@@ -735,6 +735,14 @@ function advice(){
  const stopNow=takesPoints(0,2,total(G.cap[0]));
  return `<p><b>Suggestion: ${stopNow?"stop":"koi koi"}.</b> ${stopNow?"Playing on looks likely to get you less than you have now.":"Playing on looks likely to get you more than you have now."}</p>`;
 }
+// the line above the coach already says what to click, so this gives only the reason
+function explain(id){
+ const m=matches(id),x=m.length===2?bestOf(m):null,cap=t=>t[0].toUpperCase()+t.slice(1)+".";
+ if(x!==null)return `Take ${label(x)}, because ${reason(id,[x])}.`;
+ if(m.length)return cap(reason(id,m));
+ if(G.hand[0].some(c=>matches(c).length))return "Another card in your hand can make a match.";
+ return cap(reason(id,[]).replace(/^nothing matches(, and |\. )/,""));
+}
 function guide(box){
  let text="";
  if(choose){const x=bestOf(matches(G.pending));text=`Take ${label(x)}, because ${reason(G.pending,[x])}.`}
@@ -742,7 +750,7 @@ function guide(box){
   const b=sel===null?advancedMove(0):null,id=b?b.id:sel,m=matches(id),x=m.length===2?(b?.pick??bestOf(m)):null,got=m.length===2?[x]:m;
   const why=!got.length&&G.hand[0].some(c=>matches(c).length)?"it matches nothing, so it stays on the table":reason(id,got);
   if(b){tip=id;text=`Try ${label(id)}${got.length?` to take ${got.map(label).join(", ")}`:""}, because ${why}.`}
-  else text=`${!got.length?"Click it again to put it down":m.length===2?`Click ${label(x)}`:"Click it again to take it"}: ${why}.`;
+  else text=explain(sel);
  }
  const p=document.createElement("p");p.textContent=text;box.replaceChildren(p);
 }
@@ -750,9 +758,9 @@ function coach(){
  const box=$("coach");box.hidden=!(G.learn||help)||G.over;box.className=G.learn?"":"help";tip=null;if(box.hidden)return;
  if(!G.learn)return guide(box);
  let text="",ask=false;
- if(choose)text="Two table cards match the flipped card. Click the one you want.";
+ if(choose)text=explain(G.pending);
  else if(busy||G.turn!==0)text="Computer's turn.";
- else if(sel!==null){const m=matches(sel);text=!m.length?"Click it again to put it on the table.":m.length===2?"Click the table card you want to take.":`Click it again to take ${label(m[0])}.`}
+ else if(sel!==null)text=explain(sel);
  else if(stage()===3&&!hint){text="Your turn. Blue cards match the table. ";ask=true}
  else{
   const b=bestMove(0),m=matches(b.id),got=m.length===2?[b.pick]:m;tip=b.id;
