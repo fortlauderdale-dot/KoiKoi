@@ -523,6 +523,9 @@ function need(id,p){
 }
 // true when getting card "u" with a card in hand would finish all four of the season
 function seasonKey(p,u){const m=CARDS[u].m,n=a=>a.filter(i=>CARDS[i].m===m).length;return stage()===3&&m===G.round-1&&n(G.cap[p])+n(G.hand[p])===3}
+// how many of the season cards player p holds or has taken, while the other player has none
+function seasonHeld(p){const m=G.round-1,n=a=>a.filter(i=>CARDS[i].m===m).length;return stage()===3&&!n(G.cap[1-p])?n(G.cap[p])+n(G.hand[p]):0}
+const breaksSeason=(p,id)=>CARDS[id].m===G.round-1&&seasonHeld(p)>=2;
 // what a held card is waiting for, when it is worth saying
 function holdFor(u){return seasonKey(0,u)?`last ${MONTHS[CARDS[u].m]} for the season`:value(u)>5?CARDS[u].name||TYPE[CARDS[u].t]:null}
 // uses only what that player can see: never the other hand or the deck
@@ -549,7 +552,7 @@ function advancedMove(p){
     // no need to hurry for a card nobody else can take
     if(mine>=2&&k===0)s-=14;
     else s+=holds(k)*6;
-   }else{const u=lockOn(p,id);s=-worth(id)*.3+(mine>=2&&k===0?5:0)-(u===null?0:value(u)*.5+need(u,p));}
+   }else{const u=lockOn(p,id);s=-worth(id)*.3-(breaksSeason(p,id)?5*seasonHeld(p):0)+(mine>=2&&k===0?5:0)-(u===null?0:value(u)*.5+need(u,p));}
    // what stays on the table is what the other player can take
    for(const month2 of new Set(left.map(f=>CARDS[f].m))){
     const cards=left.filter(f=>CARDS[f].m===month2),un=hidden.filter(c=>c.m===month2),k2=un.length;
@@ -671,7 +674,7 @@ function bestMove(p){
     }
    }else{
     const key=lockOn(p,id);
-    let s=-value(id)-u.length*3+(mine>=2?6:0)-(key===null?0:value(key)*.5+(seasonKey(p,key)?8:0))-Math.max(0,...u.map(value))*.2;
+    let s=-value(id)-(breaksSeason(p,id)?5*seasonHeld(p):0)-u.length*3+(mine>=2?6:0)-(key===null?0:value(key)*.5+(seasonKey(p,key)?8:0))-Math.max(0,...u.map(value))*.2;
     if(!best||s>best.s)best={id,pick:null,s};
    }
   }
@@ -853,6 +856,7 @@ function explain(id){
  const m=matches(id),x=m.length===2?bestOf(m):null;
  if(x!==null)return `Take ${label(x)} · ${upper(reason(id,[x]))}`;
  if(m.length)return upper(reason(id,m));
+ if(breaksSeason(0,id))return `Keep this one, ${seasonNote()}`;
  const why=reason(id,[]);
  const u=lockOn(0,id);
  if(u!==null&&holdFor(u))return `Keep this one, only you can get the ${holdFor(u)} · Better to give up ${label(advancedMove(0).id)}`;
@@ -870,9 +874,9 @@ function tipLine(id,x){
  return `${label(id)}${m.length===2?`, take ${label(x)}`:""} · ${upper(why)}`;
 }
 // what taking these cards does for you, most important first
-function gains(id,got){
- const cards=[id,...got],after=[...G.cap[0],...cards],C=after.map(i=>CARDS[i]),theirs=G.cap[1].map(i=>CARDS[i]),out=[];
- const had=yaku(G.cap[0]).map(y=>y[0]),made=yaku(after).map(y=>y[0]).filter(y=>!had.includes(y));
+function gains(id,got,p=0){
+ const cards=[id,...got],after=[...G.cap[p],...cards],C=after.map(i=>CARDS[i]),theirs=G.cap[1-p].map(i=>CARDS[i]),out=[];
+ const had=yaku(G.cap[p]).map(y=>y[0]),made=yaku(after).map(y=>y[0]).filter(y=>!had.includes(y));
  if(made.length)out.push(`completes ${made.join(" and ")}`);
  const adds=names=>cards.some(i=>names.includes(CARDS[i].name)),has=(list,names)=>list.filter(c=>names.includes(c.name)).length;
  for(const[set,names,size]of[["Moon viewing",["Moon","Sake cup"],2],["Flower viewing",["Curtain","Sake cup"],2],["Boar, deer, bfly",["Boar","Deer","Butterflies"],3],["Poetry",["Poetry Ribbon"],3],["Purple",["Purple Ribbon"],3]]){
@@ -889,21 +893,36 @@ function gains(id,got){
 }
 const short=i=>CARDS[i].name==="Rain man"?"Rain man":["Moon","Curtain","Sake cup","Boar","Deer","Butterflies","Poetry Ribbon","Purple Ribbon"].includes(CARDS[i].name)?CARDS[i].name:label(i);
 const unseenOf=m=>{const seen=new Set([...G.hand[0],...G.field,...G.cap[0],...G.cap[1]]);return CARDS.filter(c=>c.m===m&&!seen.has(c.id)).length};
+// which unseen cards could take this one off the field, and what that would give the computer
+function risk(id){
+ const seen=new Set([...G.hand[0],...G.field,...G.cap[0],...G.cap[1]]),u=CARDS.filter(c=>c.m===CARDS[id].m&&!seen.has(c.id));
+ if(!u.length)return "Safe, nothing unseen can take it.";
+ const kinds=new Map;for(const c of u){const n=c.name||TYPE[c.t];kinds.set(n,[c.id,(kinds.get(n)?.[1]||0)+1])}
+ const list=[...kinds].map(([n,[i,k]])=>{const g=gains(i,[id],1).split(", ").filter(x=>/viewing|Boar|Poetry|Purple|Bright \d|completes/.test(x))[0];return `${k>1?`${k} `:""}${n}${g?` (their ${g})`:""}`});
+ return `Could be taken by: ${list.join(" or ")}.`;
+}
+const seasonNote=()=>`you hold ${seasonHeld(0)} of the 4 ${MONTHS[G.round-1]} for the season`;
+// advice about putting a card on the field
+function discard(id,best){
+ if(breaksSeason(0,id))return `Keep it, ${seasonNote()}. If they take one, your season is gone. ${risk(id)}`;
+ const keep=id===best&&seasonHeld(0)>=2?`Keeps your season: ${seasonNote()}. `:"";
+ return `${keep}${risk(id)}`;
+}
 // the suggested move and why, then how the card she tapped (or the next best) compares
 function lines(b){
  const opt=id=>b.all.filter(o=>o.id===id).sort((x,y)=>y.s-x.s)[0];
  const got=o=>{const m=matches(o.id);return m.length===2?[o.pick??bestOf(m)]:m};
  const move=o=>`${label(o.id)} takes ${got(o).map(short).join(" and ")}: ${gains(o.id,got(o))}`;
  if(!matches(b.id).length){
-  const first=`Best: ${tipLine(b.id)}`;
-  return sel!==null&&sel!==b.id?[first,explain(sel)]:[first];
+  const first=`Best: put down ${label(b.id)}. ${discard(b.id,b.id)}`;
+  return sel!==null&&sel!==b.id?[first,`${label(sel)}: ${matches(sel).length?explain(sel):discard(sel,b.id)}`]:[first];
  }
  const others=b.all.filter(o=>o.id!==b.id&&matches(o.id).length).sort((x,y)=>y.s-x.s);
  const n=unseenOf(CARDS[b.id].m);
  const first=`Best: ${move(b)}.${others.length?(n?` Take it now, ${n} unseen could get it.`:""):" Only available match."}`;
  let o=null,word="";
  if(sel!==null&&sel!==b.id){
-  if(!matches(sel).length)return [first,`${label(sel)}: ${explain(sel)}`];
+  if(!matches(sel).length)return [first,`${label(sel)}: ${discard(sel,b.id)}`];
   o=opt(sel);word="Yours";
  }else if(others.length){o=others[0];word="Next"}
  if(!o)return [first];
