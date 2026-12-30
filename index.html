@@ -444,6 +444,10 @@ function need(id,p){
  return v;
 }
 // uses only what that player can see: never the other hand or the deck
+function lockOn(p,id){
+ const m=CARDS[id].m,seen=new Set([...G.hand[p],...G.field,...G.cap[0],...G.cap[1]]),u=CARDS.filter(c=>c.m===m&&!seen.has(c.id));
+ return u.length===1&&!matches(id).length&&G.hand[p].filter(x=>CARDS[x].m===m).length===1?u[0].id:null;
+}
 function advancedMove(p){
  const hand=G.hand[p],o=1-p,seen=new Set([...hand,...G.field,...G.cap[0],...G.cap[1]]);
  const hidden=CARDS.filter(c=>!seen.has(c.id)),N=hidden.length,h=G.hand[o].length;
@@ -463,13 +467,14 @@ function advancedMove(p){
     // no need to hurry for a card nobody else can take
     if(mine>=2&&k===0)s-=14;
     else s+=holds(k)*6;
-   }else s=-worth(id)*.3+(mine>=2&&k===0?5:0);
+   }else{const u=lockOn(p,id);s=-worth(id)*.3+(mine>=2&&k===0?5:0)-(u===null?0:value(u)*.5+need(u,p));}
    // what stays on the table is what the other player can take
    for(const month2 of new Set(left.map(f=>CARDS[f].m))){
-    const cards=left.filter(f=>CARDS[f].m===month2),k2=hidden.filter(c=>c.m===month2).length;
+    const cards=left.filter(f=>CARDS[f].m===month2),un=hidden.filter(c=>c.m===month2),k2=un.length;
     if(!k2)continue;
     const danger=Math.max(...cards.map(c=>need(c,o)+value(c)*.3+gain(o,[c])*20));
-    s-=holds(k2)*danger*.7;
+    const bank=Math.max(...un.map(c=>need(c.id,o)+value(c.id)*.3));
+    s-=holds(k2)*(danger+bank)*.7;
    }
    if(!best||s>best.s)best={id,pick,s};
   }
@@ -566,7 +571,8 @@ function bestMove(p){
      if(!best||s>best.s)best={id,pick,s};
     }
    }else{
-    let s=-value(id)-u.length*3+(mine>=2?6:0);
+    const key=lockOn(p,id);
+    let s=-value(id)-u.length*3+(mine>=2?6:0)-(key===null?0:value(key)*.5)-Math.max(0,...u.map(value))*.2;
     if(!best||s>best.s)best={id,pick:null,s};
    }
   }
@@ -674,7 +680,10 @@ function render(){
 }
 // why a move is worth making, in one short clause
 function reason(id,got){
- if(!got.length)return "nothing matches, and this is the card you lose the least by giving up";
+ if(!got.length){
+  const keep=G.hand[0].filter(x=>x!==id).map(x=>[x,lockOn(0,x)]).filter(([,u])=>u!==null&&value(u)>5).sort((a,b)=>value(b[1])-value(a[1]))[0];
+  return keep?`nothing matches. Keep ${label(keep[0])}, only yours can take the ${CARDS[keep[1]].name.toLowerCase()}`:"nothing matches, and this is the card you lose the least by giving up";
+ }
  const all=[id,...got],before=yaku(G.cap[0]).map(y=>y[0]),made=yaku([...G.cap[0],...all]).filter(y=>!before.includes(y[0]));
  if(made.length)return `it completes ${made.map(y=>y[0]).join(" and ")}`;
  for(const[set,names]of[["Boar, deer, butterflies",["Boar","Deer","Butterflies"]],["Moon viewing",["Moon","Sake cup"]],["Flower viewing",["Curtain","Sake cup"]],["Poetry ribbons",["Poetry ribbon"]],["Purple ribbons",["Purple ribbon"]]]){
