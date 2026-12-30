@@ -154,9 +154,11 @@ body{--f:56px}#field{grid-template-columns:repeat(9,var(--f));min-height:var(--f
 #coach.help{height:58px;box-sizing:border-box;overflow:hidden;padding:3px 8px;font-size:13px;line-height:17px}
 #bLearn.go{background:var(--gold);color:#222}
 .rec{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px;text-align:right}.rec td,.rec th{padding:2px 4px}.rec td:first-child{text-align:left}
+#bSound{position:relative}
+#bSound.off::after{content:"✕";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px;line-height:1;font-weight:700;color:#ff3b30;opacity:.9;pointer-events:none}
 </style></head><body>
 <header><b id="round"></b><span id="score"></span><span id="season" hidden></span><span class="sp"></span>
-<button id="bSound">Sound on</button><button id="bLearn">Learn</button><button id="bYaku">Points</button><button id="bLog" hidden>Log</button><button id="bCopy">Copy</button><button id="bNew">New game</button></header>
+<button id="bSound" aria-label="Sound on">Sound</button><button id="bLearn">Learn</button><button id="bYaku">Points</button><button id="bLog" hidden>Log</button><button id="bCopy">Copy</button><button id="bNew">New game</button></header>
 <main>
 <div class="zone row" id="ohand"></div>
 <div class="zone pile" id="ocap"></div>
@@ -291,6 +293,7 @@ function wake(){
  }
  if(ctx.state!=="running")ctx.resume().then(music).catch(()=>{});else music();
 }
+function soundLook(){const b=$("bSound");b.className=quiet?"off":"";b.setAttribute?.("aria-label",quiet?"Sound off":"Sound on")}
 function start(name,loop){
  const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=buf[name];src.loop=loop;
  g.gain.value=loop?0:LOUD[name];src.connect(g).connect(ctx.destination);src.start();return{src,g,name};
@@ -646,7 +649,7 @@ function render(){
  sparkle();
  coach();
  music();
- $("bSound").textContent=quiet?"Sound off":"Sound on";
+ soundLook();
  $("status").textContent=G.msg;
  const mine=G.turn===0&&!busy&&!G.over;
  $("status").className=mine?"":G.tone||"";
@@ -787,7 +790,7 @@ function points(){
 }
 $("bYaku").onclick=()=>modal("Points",points(),[["Close",resume,true]]);
 $("bNew").onclick=chooseGame;
-$("bSound").onclick=()=>{quiet=!quiet;try{localStorage.setItem(SK,quiet?"off":"on")}catch(e){}$("bSound").textContent=quiet?"Sound off":"Sound on";wake()};
+$("bSound").onclick=()=>{quiet=!quiet;try{localStorage.setItem(SK,quiet?"off":"on")}catch(e){}soundLook();wake()};
 // browsers only allow audio after a click or key press
 for(const e of["touchend","click","keydown"])document.addEventListener?.(e,()=>{if(!ctx||ctx.state!=="running")wake()},{capture:true});
 function load(learn){
