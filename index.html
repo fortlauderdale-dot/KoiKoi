@@ -527,9 +527,17 @@ function fromTop(){
 }
 function next(){if(G.over)return showResult();if(G.turn===1)computer();}
 
+// Beginner and Intermediate: the computer's flip pairs less often. Advanced and your flips are left as dealt.
+function softFlip(p){
+ const q=p===1&&!G.learn?[.4,.2,0][G.level??1]:0;
+ if(!G.deck.length||!matches(G.deck[0]).length||Math.random()>=q)return;
+ const miss=G.deck.map((c,i)=>i).filter(i=>!matches(G.deck[i]).length);
+ if(!miss.length)return;
+ const i=miss[Math.random()*miss.length|0];[G.deck[0],G.deck[i]]=[G.deck[i],G.deck[0]];
+}
 function finishTurn(p){
  busy=true;
- const card=G.deck.shift(),m=matches(card);
+ softFlip(p);const card=G.deck.shift(),m=matches(card);
  if(m.length===2&&p===0){G.pending=card;G.drawn=card;save();return askDraw()}
  endDraw(p,card,m.length===2?bestOf(m):undefined);
 }
@@ -721,13 +729,10 @@ function koiValue(p){
 function chooseMove(p,lv){
  const hand=G.hand[p];
  if(lv===2)return searchMove(p);
- // a beginner grabs the flashiest card in reach and often misses the better play
+ // a beginner plays any card that matches, without hunting for the best one
  if(lv===0){
-  const hit=hand.filter(i=>matches(i).length),random=Math.random()<.35;
-  if(!hit.length){if(random)return {id:hand[Math.random()*hand.length|0],pick:null};return bestMove(p)}
-  const flash=i=>Math.max(value(i),...matches(i).map(value));
-  const id=random?hit[Math.random()*hit.length|0]:hit.reduce((a,b)=>flash(b)>flash(a)?b:a),m=matches(id);
-  return {id,pick:m.length===2?bestOf(m):null};
+  const hit=hand.filter(i=>matches(i).length),pool=hit.length?hit:hand,id=pool[Math.random()*pool.length|0],m=matches(id);
+  return {id,pick:m.length===2?m[Math.random()*2|0]:null};
  }
  return bestMove(p);
 }
