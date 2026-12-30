@@ -228,6 +228,7 @@ dialog .row.thirds button{font-weight:700}
 #mcap .fresh{box-shadow:0 0 0 2px #6fd3ff}#ocap .fresh{box-shadow:0 0 0 2px #ff6b5e}
 .shout{position:fixed;left:0;right:0;top:36%;margin:0 auto;width:max-content;z-index:40;pointer-events:none;background:#fff;color:#222;font-weight:800;font-size:26px;padding:14px 22px;border-radius:26px;box-shadow:0 8px 28px #000a}
 .shout::before{content:"";position:absolute;left:28px;top:-14px;border:solid transparent;border-width:0 10px 16px;border-bottom-color:#fff}
+#status:has(button){display:flex;justify-content:center;align-items:center;gap:8px;margin:4px 0}
 </style></head><body>
 <header><b id="round"></b><span id="score"></span><span id="season" hidden></span><span class="sp"></span>
 <button id="bSound" aria-label="Sound on">Sound</button><button id="bLearn">Learn</button><button id="bYaku">Points</button><button id="bLog" hidden>Log</button><button id="bCopy">Copy</button><button id="bNew">New game</button></header>
@@ -868,7 +869,7 @@ function guide(box){
  const p=document.createElement("p");p.textContent=text;box.replaceChildren(p);
 }
 function coach(){
- const box=$("coach");box.hidden=!(G.learn||help)||G.over;box.className=G.learn?"":"help";tip=null;if(box.hidden)return;
+ const box=$("coach");box.hidden=!(G.learn||help)||G.over||(!!G.asking&&!G.learn);box.className=G.learn?"":"help";tip=null;if(box.hidden)return;
  if(!G.learn)return guide(box);
  let text="",ask=false;
  if(choose)text=explain(G.pending);
@@ -912,7 +913,7 @@ function askKoi(){
  if(pts>=7&&stage()===3){worth*=2;why.push("for scoring 7 or more")}
  const sum=`<p class="sum"><b>${worth} points</b>${why.length?`<br>${pts} points × ${worth/pts} (Bonus ${why.join(" and ")})`:""}</p>`;
  modal("Koi Koi?",breakdown(0)+(help&&!G.learn?advice():"")+sum+`${G.learn?`<p>Stop takes these points and ends the round. Koi Koi keeps playing for more, but if the computer scores first you get nothing this round.</p>`:""}`,[
-  ["Look at Board",()=>{render();const s=$("status"),n=document.createElement("button");n.textContent="Koi Koi or stop?";n.className="go";n.onclick=askKoi;s.textContent="";s.append(n)}],
+  ["Look at Board",()=>{render();const s=$("status"),n=document.createElement("button");n.textContent="Back to Decision Page";n.className="go";n.onclick=askKoi;s.textContent="";s.append(n)}],
   [`Stop and Score ${worth}`,()=>{G.asking=false;stop(0)}],
   ["Koi Koi",()=>{G.asking=false;G.koi[0]=true;log("You called Koi Koi");pass()},true]],true);
  dlg.lastChild.classList.add("thirds");
