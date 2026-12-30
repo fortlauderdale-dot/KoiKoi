@@ -196,7 +196,8 @@ header #round{flex:0 0 auto;line-height:38px}
 .ng .pick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .ng .pick button{padding:11px 0;margin:0;font-weight:700;font-size:14px;border:2px solid var(--line);white-space:nowrap;min-width:0}
 .ng .pick button.go{background:var(--gold);border-color:var(--gold)}
-.ng .rounds button{background:#6cc27a;border-color:#6cc27a;font-size:19px}.ng .rounds button.go{background:#a32d24;border-color:#a32d24;color:#fff}
+.ng .rounds button{font-size:19px}.ng .rounds button:disabled{opacity:.35}
+.ng #bStart{display:block;width:100%;margin:18px 0 4px;padding:14px 0;font-size:19px;font-weight:800;background:var(--line);border-color:var(--line);color:var(--card)}
 @media (max-width:600px){.ng .pick button{font-size:12px}.ng .rounds button{font-size:18px}}
 .math{margin:0 0 8px;font-size:15px;white-space:nowrap}
 .sum{margin:12px 0 0}.sum b{font-size:22px}
@@ -319,15 +320,19 @@ function chooseGame(){
  if(G.learn)return modal("Start practice over?","",[["Cancel",resume],["Start over",()=>{token++;newGame(3,true)},true]],true);
  const fan=[0,8,40,28,44].map((i,k)=>face(CARDS[i]).replace('style="',`style="transform:rotate(${(k-2)*9}deg);`)).join("");
  modal("",`<div class="ng"><div class="top"><button class="x" id="bX" aria-label="Close">×</button><div class="fan">${fan}</div><h3>New Game</h3></div>`+
-  (G.over&&G.round===rounds()?"":"<p><small>The game in progress will not count toward lifetime points.</small></p>")+
   `<p>Lifetime points: <b>${signed(life)}</b></p><p class="lab">Difficulty</p><div class="pick"><button id="bPractice">Practice</button>${LEVELS.map((n,i)=>`<button id="lv${i}"${i===level?' class="go"':""}>${n}</button>`).join("")}</div>`+
-  `<p class="lab">Rounds</p><div class="pick rounds">${[3,6,9,12].map(n=>`<button id="r${n}"${n===6?' class="go"':""}>${n}</button>`).join("")}</div></div>`,[],true);
+  `<p class="lab">Rounds</p><div class="pick rounds">${[3,6,9,12].map(n=>`<button id="r${n}"${n===6?' class="go"':""}>${n}</button>`).join("")}</div><button id="bStart">Start</button></div>`,[],true);
  dlg.querySelector("h2").hidden=true;
  const on=(id,fn)=>{const b=$(id);if(b)b.onclick=fn};
  on("bX",()=>{dlg.close();resume()});
- on("bPractice",()=>{dlg.close();switchMode(true)});
- [3,6,9,12].forEach(n=>on("r"+n,()=>{dlg.close();token++;newGame(n)}));
- LEVELS.forEach((n,i)=>on("lv"+i,()=>{level=i;try{localStorage.setItem("koikoi-level",i)}catch(e){}LEVELS.forEach((_,j)=>$("lv"+j).className=j===i?"go":"")}));
+ // picking only selects; Start begins the game
+ let total=6,practice=false;
+ const show=()=>{$("bPractice").className=practice?"go":"";LEVELS.forEach((_,j)=>$("lv"+j).className=!practice&&j===level?"go":"");
+  [3,6,9,12].forEach(n=>{const b=$("r"+n);b.className=!practice&&n===total?"go":"";b.disabled=practice})};
+ on("bPractice",()=>{practice=true;show()});
+ [3,6,9,12].forEach(n=>on("r"+n,()=>{total=n;show()}));
+ LEVELS.forEach((n,i)=>on("lv"+i,()=>{practice=false;level=i;try{localStorage.setItem("koikoi-level",i)}catch(e){}show()}));
+ on("bStart",()=>{dlg.close();if(practice)return switchMode(true);token++;newGame(total)});
 }
 function newGame(total=6,learn=false){clearFx();copied=null;try{localStorage.removeItem(CK)}catch(e){}G={round:1,total,learn,level,scores:[0,0],dealer:0,log:[],results:[]};deal()}
 function deal(){
