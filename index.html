@@ -702,6 +702,13 @@ function render(){
 // why a move is worth making, in one short clause
 function reason(id,got){
  if(!got.length){
+  const month=i=>CARDS[i].m,seen=new Set([...G.hand[0],...G.field,...G.cap[0],...G.cap[1]]),left=m=>CARDS.some(c=>c.m===m&&!seen.has(c.id));
+  const mate=G.hand[0].find(x=>x!==id&&month(x)===month(id));
+  // every other card of this month is accounted for, so nobody else can take it
+  if(mate!==undefined&&!left(month(id))){
+   const hold=G.hand[0].filter(x=>x!==id&&x!==mate&&value(x)>=10&&!matches(x).length&&left(month(x))).sort((a,b)=>value(b)-value(a))[0];
+   return `nothing matches, and it's safe on the table because only your ${label(mate)} can take it. Pick it up later${hold===undefined?"":`, which gives a ${MONTHS[month(hold)].toLowerCase()} time to show up for your ${CARDS[hold].name.toLowerCase()}`}`;
+  }
   const keep=G.hand[0].filter(x=>x!==id).map(x=>[x,lockOn(0,x)]).filter(([,u])=>u!==null&&value(u)>5).sort((a,b)=>value(b[1])-value(a[1]))[0];
   return keep?`nothing matches. Keep ${label(keep[0])}, only yours can take the ${CARDS[keep[1]].name.toLowerCase()}`:"nothing matches, and this is the card you lose the least by giving up";
  }
