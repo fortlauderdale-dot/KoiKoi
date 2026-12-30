@@ -200,10 +200,10 @@ const SND={match:"data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE
 const MONTHS=["Pine","Plum","Cherry","Wisteria","Iris","Peony","Clover","Pampas","Chrysanthemum","Maple","Rain","Paulownia"];
 const ART=["🌲","💮","🌸","🍇","⚜️","🌺","🌿","🌾","🌼","🍁","🌧️","🍃"];
 const DEF=[
-["B:Crane:🕊️","R:Poetry ribbon","C","C"],["A:Warbler:🐦","R:Poetry ribbon","C","C"],["B:Curtain:🎪","R:Poetry ribbon","C","C"],
-["A:Cuckoo:🐤","R:Ribbon","C","C"],["A:Bridge:🌉","R:Ribbon","C","C"],["A:Butterflies:🦋","R:Purple ribbon","C","C"],
-["A:Boar:🐗","R:Ribbon","C","C"],["B:Moon:🌕","A:Geese:🦆","C","C"],["A:Sake cup:🍶","R:Purple ribbon","C","C"],
-["A:Deer:🦌","R:Purple ribbon","C","C"],["B:Rain man:☔","A:Swallow:🐦","R:Ribbon","C"],["B:Phoenix:🦚","C","C","C"]];
+["B:Crane:🕊️","R:Poetry Ribbon","C","C"],["A:Warbler:🐦","R:Poetry Ribbon","C","C"],["B:Curtain:🎪","R:Poetry Ribbon","C","C"],
+["A:Cuckoo:🐤","R:Ribbon","C","C"],["A:Bridge:🌉","R:Ribbon","C","C"],["A:Butterflies:🦋","R:Purple Ribbon","C","C"],
+["A:Boar:🐗","R:Ribbon","C","C"],["B:Moon:🌕","A:Geese:🦆","C","C"],["A:Sake cup:🍶","R:Purple Ribbon","C","C"],
+["A:Deer:🦌","R:Purple Ribbon","C","C"],["B:Rain man:☔","A:Swallow:🐦","R:Ribbon","C"],["B:Phoenix:🦚","C","C","C"]];
 const TYPE={B:"Bright",A:"Variety",R:"Ribbon",C:"Junk"};
 const CARDS=[];DEF.forEach((l,m)=>l.forEach(s=>{const[t,name,art]=s.split(":");CARDS.push({id:CARDS.length,m,t,name:name||"",art:art||""})}));
 const label=id=>{const c=CARDS[id];return c.name==="Rain man"?c.name:`${MONTHS[c.m]} ${c.name||TYPE[c.t]}`};
@@ -215,8 +215,8 @@ function yaku(cap){
  if(br.length===5)y.push(["Five brights",10]);else if(br.length===4)y.push(rain?["Rainy four brights",7]:["Four brights",8]);else if(br.length===3&&!rain)y.push(["Three brights",5]);
  if(has("Boar")&&has("Deer")&&has("Butterflies"))y.push(["Boar, deer, butterflies",5]);
  const an=C.filter(c=>c.t==="A").length;if(an>=5)y.push(["Variety",an-4]);
- const poem=C.filter(c=>c.name==="Poetry ribbon").length===3,blue=C.filter(c=>c.name==="Purple ribbon").length===3;
- if(poem)y.push(["Poetry ribbons",5]);if(blue)y.push(["Purple ribbons",5]);
+ const poem=C.filter(c=>c.name==="Poetry Ribbon").length===3,blue=C.filter(c=>c.name==="Purple Ribbon").length===3;
+ if(poem)y.push(["Poetry Ribbons",5]);if(blue)y.push(["Purple Ribbons",5]);
  const rb=C.filter(c=>c.t==="R").length;if(rb>=5)y.push(["Ribbons",rb-4]);
  if(has("Curtain")&&has("Sake cup"))y.push(["Flower viewing",5]);
  if(has("Moon")&&has("Sake cup"))y.push(["Moon viewing",5]);
@@ -434,7 +434,7 @@ function pass(){
  busy=false;save();render();next();
 }
 function cardsFor(name,cap){
- const named={"Boar, deer, butterflies":["Boar","Deer","Butterflies"],"Flower viewing":["Curtain","Sake cup"],"Moon viewing":["Moon","Sake cup"],"Poetry ribbons":["Poetry ribbon"],"Purple ribbons":["Purple ribbon"]}[name];
+ const named={"Boar, deer, butterflies":["Boar","Deer","Butterflies"],"Flower viewing":["Curtain","Sake cup"],"Moon viewing":["Moon","Sake cup"],"Poetry Ribbons":["Poetry Ribbon"],"Purple Ribbons":["Purple Ribbon"]}[name];
  const type={Variety:"A",Ribbons:"R",Junk:"C"}[name]||(name.includes("brights")?"B":null);
  return cap.filter(i=>named?named.includes(CARDS[i].name):type?CARDS[i].t===type:CARDS[i].m===G.round-1);
 }
@@ -457,7 +457,7 @@ function need(id,p){
   if(!set.includes(c.name)||theirs.some(x=>set.includes(x.name)))continue;
   v+=4+10*mine.filter(x=>set.includes(x.name)).length/(set.length-1);
  }
- for(const nm of ["Poetry ribbon","Purple ribbon"])if(c.name===nm&&!theirs.some(x=>x.name===nm))v+=3+5*mine.filter(x=>x.name===nm).length;
+ for(const nm of ["Poetry Ribbon","Purple Ribbon"])if(c.name===nm&&!theirs.some(x=>x.name===nm))v+=3+5*mine.filter(x=>x.name===nm).length;
  if(c.t==="B")v+=4+5*n("B");
  if(c.t==="A")v+=Math.max(0,n("A")-1)*3;
  if(c.t==="R")v+=Math.max(0,n("R")-1)*3;
@@ -643,7 +643,7 @@ function closeTo(p){
  const mine=G.cap[p],gone=new Set(G.cap[1-p]),out=[];
  const set=(name,ids,size=ids.length)=>{const have=ids.filter(i=>mine.includes(i)),left=ids.filter(i=>!mine.includes(i)&&!gone.has(i)),miss=size-have.length;if(have.length&&miss>0&&miss<=left.length&&miss<=(p?1:2))out.push({miss,text:miss===1&&left.length===1?`${CARDS[left[0]].name||TYPE[CARDS[left[0]].t]} for ${name}`:`${miss} more for ${name}`})};
  set("Boar Deer Butterflies",[24,36,20]);set("Flower viewing",[8,32]);set("Moon viewing",[28,32]);
- set("Poetry ribbons",[1,5,9]);set("Purple ribbons",[21,33,37]);
+ set("Poetry Ribbons",[1,5,9]);set("Purple Ribbons",[21,33,37]);
  const of=t=>CARDS.filter(c=>c.t===t).map(c=>c.id),count=(name,t,n)=>{const have=mine.filter(i=>CARDS[i].t===t).length,left=of(t).filter(i=>!mine.includes(i)&&!gone.has(i)).length,miss=(t==="B"&&mine.includes(40)?4:n)-have;if(miss>0&&miss<=(p&&t!=="C"?1:2)&&miss<=left)out.push({miss,text:`${miss} more for ${name}`})};
  count("Variety","A",5);count("Ribbons","R",5);count("Junk","C",10);count("Brights","B",3);
  return out.sort((a,b)=>a.miss-b.miss).slice(0,2).map(x=>x.text);
@@ -663,14 +663,14 @@ function sparkle(){
 function el(id,cls,fn){
  const d=document.createElement("div");
  if(id===null){d.className="card back "+cls;return d}
- const c=CARDS[id];d.className=`card ${c.t} ${c.name==="Purple ribbon"?"blue":""} ${cls}${/ (ribbon)$/.test(c.name)?" long":""}`;d.title=label(id);
+ const c=CARDS[id];d.className=`card ${c.t} ${c.name==="Purple Ribbon"?"blue":""} ${cls}${/ (Ribbon)$/.test(c.name)?" long":""}`;d.title=label(id);
  d.innerHTML=`<span class="m"><span class="no">${c.m+1} </span><span class="mn">${MONTHS[c.m]}</span></span>${face(c)}${c.t==="B"||c.t==="A"?`<span class="nm">${c.name}</span><span class="t">${TYPE[c.t]}</span>`:`<span class="t">${c.name||TYPE[c.t]}</span>`}`;
  if(fn){d.onclick=()=>fn(id);d.tabIndex=0;d.onkeydown=e=>{if(e.key==="Enter")fn(id)}}
  return d;
 }
 function fill(n,list){n.replaceChildren(...list)}
 // keeps cards that score together side by side
-const setOf=i=>{const n=CARDS[i].name;if(n==="Poetry ribbon"||["Boar","Deer","Butterflies"].includes(n))return 0;if(n==="Purple ribbon"||n==="Sake cup")return 1;return 2};
+const setOf=i=>{const n=CARDS[i].name;if(n==="Poetry Ribbon"||["Boar","Deer","Butterflies"].includes(n))return 0;if(n==="Purple Ribbon"||n==="Sake cup")return 1;return 2};
 // four fixed boxes so each kind always shows in the same spot
 function piles(n,cap){fill(n,[["C","Junk"],["R","Ribbons"],["A","Variety"],["B","Brights"]].map(([t,title])=>{
  const list=cap.filter(i=>CARDS[i].t===t).sort((a,b)=>setOf(a)-setOf(b)||a-b);
@@ -701,7 +701,7 @@ function render(){
  $("field").parentNode?.classList.toggle("you",G.turn===0&&!G.over);
  if(tip!==null)$("hand").children[G.hand[0].indexOf(tip)]?.classList.add("tip");
 }
-// why a move is worth making, in one short clause
+// why a move is worth making, as a short label
 function reason(id,got){
  if(!got.length){
   const month=i=>CARDS[i].m,seen=new Set([...G.hand[0],...G.field,...G.cap[0],...G.cap[1]]),left=m=>CARDS.some(c=>c.m===m&&!seen.has(c.id));
@@ -709,42 +709,42 @@ function reason(id,got){
   // every other card of this month is accounted for, so nobody else can take it
   if(mate!==undefined&&!left(month(id))){
    const hold=G.hand[0].filter(x=>x!==id&&x!==mate&&value(x)>=10&&!matches(x).length&&left(month(x))).sort((a,b)=>value(b)-value(a))[0];
-   return `nothing matches, and it's safe on the table because only your ${label(mate)} can take it. Pick it up later${hold===undefined?"":`, which gives a ${MONTHS[month(hold)].toLowerCase()} time to show up for your ${CARDS[hold].name.toLowerCase()}`}`;
+   return `no match, safe to leave. Only your ${label(mate)} takes it${hold===undefined?"":`. Wait for a ${MONTHS[month(hold)]} for your ${CARDS[hold].name}`}`;
   }
   const keep=G.hand[0].filter(x=>x!==id).map(x=>[x,lockOn(0,x)]).filter(([,u])=>u!==null&&value(u)>5).sort((a,b)=>value(b[1])-value(a[1]))[0];
-  return keep?`nothing matches. Keep ${label(keep[0])}, only yours can take the ${CARDS[keep[1]].name.toLowerCase()}`:"nothing matches, and this is the card you lose the least by giving up";
+  return keep?`no match. Keep ${label(keep[0])}, only you can get the ${CARDS[keep[1]].name||TYPE[CARDS[keep[1]].t]}`:"no match, least to lose";
  }
  const all=[id,...got],before=yaku(G.cap[0]).map(y=>y[0]),made=yaku([...G.cap[0],...all]).filter(y=>!before.includes(y[0]));
- if(made.length)return `it completes ${made.map(y=>y[0]).join(" and ")}`;
- for(const[set,names]of[["Boar, deer, butterflies",["Boar","Deer","Butterflies"]],["Moon viewing",["Moon","Sake cup"]],["Flower viewing",["Curtain","Sake cup"]],["Poetry ribbons",["Poetry ribbon"]],["Purple ribbons",["Purple ribbon"]]]){
+ if(made.length)return `completes ${made.map(y=>y[0]).join(" and ")}`;
+ for(const[set,names]of[["Boar, deer, butterflies",["Boar","Deer","Butterflies"]],["Moon viewing",["Moon","Sake cup"]],["Flower viewing",["Curtain","Sake cup"]],["Poetry Ribbons",["Poetry Ribbon"]],["Purple Ribbons",["Purple Ribbon"]]]){
   const holds=p=>G.cap[p].some(i=>names.includes(CARDS[i].name));
-  if(holds(1)&&!holds(0)&&got.length&&all.some(i=>names.includes(CARDS[i].name)))return `it blocks the computer's ${set}`;
+  if(holds(1)&&!holds(0)&&got.length&&all.some(i=>names.includes(CARDS[i].name)))return `blocks the computer's ${set}`;
  }
  // with no real choice, say that and skip the trivia about the card
  if(G.hand[0].includes(id)&&matches(id).length!==2){
   const others=G.hand[0].filter(x=>x!==id);
-  if(!others.length)return "it's your last card";
+  if(!others.length)return "last card";
   if(!others.some(x=>matches(x).length)){
    const seen=new Set([...G.hand[0],...G.field,...G.cap[0],...G.cap[1]]);
    const safe=others.filter(x=>value(x)>=10&&CARDS.some(c=>c.m===CARDS[x].m&&!seen.has(c.id))).sort((a,b)=>value(b)-value(a))[0];
-   return `it's your only card that takes something${safe===undefined?"":`, and your ${CARDS[safe].name.toLowerCase()} stays safe in your hand`}`;
+   return `only match${safe===undefined?"":`, keeps your ${CARDS[safe].name} safe`}`;
   }
  }
  const c=CARDS[bestOf(all)];
- if(c.t==="B")return `${label(c.id)} is a bright, the biggest points`;
- if(c.name==="Sake cup")return "the sake cup scores 5 with the curtain or the moon";
- if(["Boar","Deer","Butterflies"].includes(c.name))return `the ${c.name.toLowerCase()} is 1 of 3 cards that score 5 together`;
- if(c.name==="Poetry ribbon"||c.name==="Purple ribbon")return `it's 1 of the 3 ${c.name.toLowerCase()}s, which score 5 together`;
- if(c.t==="A")return "variety cards score once you have 5";
- if(c.t==="R")return "ribbons score once you have 5";
- return "junk scores once you have 10";
+ if(c.t==="B")return `gets a Bright`;
+ if(c.name==="Sake cup")return "Sake cup scores with the Curtain or Moon";
+ if(["Boar","Deer","Butterflies"].includes(c.name))return `${c.name} is 1 of 3 for 5 points`;
+ if(c.name==="Poetry Ribbon"||c.name==="Purple Ribbon")return `1 of 3 ${c.name}s for 5 points`;
+ if(c.t==="A")return "builds Variety, scores at 5";
+ if(c.t==="R")return "builds Ribbons, scores at 5";
+ return "builds Junk, scores at 10";
 }
 // the three sets she is closest to, skipping ones the computer has blocked
 function goals(){
  const mine=G.cap[0].map(i=>CARDS[i]),theirs=G.cap[1].map(i=>CARDS[i]),list=[];
  const named=(t,names)=>{if(!theirs.some(c=>names.includes(c.name)))list.push([t,mine.filter(c=>names.includes(c.name)).length,names.length])};
  named("Boar, deer, butterflies",["Boar","Deer","Butterflies"]);named("Flower viewing",["Curtain","Sake cup"]);named("Moon viewing",["Moon","Sake cup"]);
- for(const n of["Poetry ribbon","Purple ribbon"])if(!theirs.some(c=>c.name===n))list.push([n+"s",mine.filter(c=>c.name===n).length,3]);
+ for(const n of["Poetry Ribbon","Purple Ribbon"])if(!theirs.some(c=>c.name===n))list.push([n+"s",mine.filter(c=>c.name===n).length,3]);
  for(const[t,k,need]of[["Variety","A",5],["Ribbons","R",5],["Junk","C",10]])list.push([t,mine.filter(c=>c.t===k).length,need]);
  return list.filter(g=>g[1]>0&&g[1]<g[2]).sort((a,b)=>b[1]/b[2]-a[1]/a[2]).slice(0,3).map(g=>`${g[0]} ${g[1]} of ${g[2]}`).join("  ·  ");
 }
@@ -755,20 +755,26 @@ function advice(){
  return `<p><b>Suggestion: ${stopNow?"stop":"koi koi"}.</b> ${stopNow?"Playing on looks likely to get you less than you have now.":"Playing on looks likely to get you more than you have now."}</p>`;
 }
 // the line above the coach already says what to click, so this gives only the reason
+const upper=t=>t[0].toUpperCase()+t.slice(1);
 function explain(id){
- const m=matches(id),x=m.length===2?bestOf(m):null,cap=t=>t[0].toUpperCase()+t.slice(1)+".";
- if(x!==null)return `Take ${label(x)}, because ${reason(id,[x])}.`;
- if(m.length)return cap(reason(id,m));
- if(G.hand[0].some(c=>matches(c).length))return "Another card in your hand can make a match.";
- return cap(reason(id,[]).replace(/^nothing matches(, and |\. )/,""));
+ const m=matches(id),x=m.length===2?bestOf(m):null;
+ if(x!==null)return `Take ${label(x)} · ${upper(reason(id,[x]))}`;
+ if(m.length)return upper(reason(id,m));
+ if(G.hand[0].some(c=>matches(c).length))return "Another card can match";
+ return upper(reason(id,[]).replace(/^no match(, |\. )/,""));
+}
+// card first, then why
+function tipLine(id,x){
+ const m=matches(id),got=m.length===2?[x]:m;
+ const why=!got.length&&G.hand[0].some(c=>matches(c).length)?"no match":reason(id,got);
+ return `${label(id)}${m.length===2?`, take ${label(x)}`:""} · ${upper(why)}`;
 }
 function guide(box){
  let text="";
- if(choose){const x=bestOf(matches(G.pending));text=`Take ${label(x)}, because ${reason(G.pending,[x])}.`}
+ if(choose){const x=bestOf(matches(G.pending));text=`Take ${label(x)} · ${upper(reason(G.pending,[x]))}`}
  else if(!busy&&G.turn===0){
   const b=sel===null?advancedMove(0):null,id=b?b.id:sel,m=matches(id),x=m.length===2?(b?.pick??bestOf(m)):null,got=m.length===2?[x]:m;
-  const why=!got.length&&G.hand[0].some(c=>matches(c).length)?"it matches nothing, so it stays on the table":reason(id,got);
-  if(b){tip=id;text=`Try ${label(id)}${got.length?` to take ${got.map(label).join(", ")}`:""}, because ${why}.`}
+  if(b){tip=id;text=tipLine(id,x)}
   else text=explain(sel);
  }
  const p=document.createElement("p");p.textContent=text;box.replaceChildren(p);
@@ -782,8 +788,8 @@ function coach(){
  else if(sel!==null)text=explain(sel);
  else if(stage()===3&&!hint){text="Your turn. Blue cards match the table. ";ask=true}
  else{
-  const b=bestMove(0),m=matches(b.id),got=m.length===2?[b.pick]:m;tip=b.id;
-  text=`Try ${label(b.id)} (dashed gold)${got.length?` to take ${got.map(label).join(", ")}`:""}, because ${reason(b.id,got)}.`;
+  const b=bestMove(0);tip=b.id;
+  text=tipLine(b.id,b.pick);
  }
  const p=document.createElement("p"),g=document.createElement("small"),close=goals();
  p.textContent=text;
@@ -853,7 +859,7 @@ $("bLog").onclick=()=>{modal("Log",`<textarea readonly id="lg"></textarea>`,[["C
 function points(){
  const of=t=>CARDS.filter(c=>c.t===t).map(c=>c.id),brights=[0,8,28,44],season=[0,1,2,3].map(k=>(G.round-1)*4+k);
  const sets=[["Five brights",10,[0,8,28,40,44]],["Four brights",8,brights],["Rainy four brights",7,[40,0,8,28],"Rain man + any 3"],["Three brights",5,brights,"Any 3"],
-  ["Boar, deer, butterflies",5,[24,36,20]],["Flower viewing",5,[8,32]],["Moon viewing",5,[28,32]],["Poetry ribbons",5,[1,5,9]],["Purple ribbons",5,[21,33,37]],
+  ["Boar, deer, butterflies",5,[24,36,20]],["Flower viewing",5,[8,32]],["Moon viewing",5,[28,32]],["Poetry Ribbons",5,[1,5,9]],["Purple Ribbons",5,[21,33,37]],
   ["Variety","1+",of("A"),"Any 5, then +1 each"],["Ribbons","1+",of("R"),"Any 5, then +1 each"],["Junk","1+",of("C").slice(0,7),"Any 10, then +1 each"],
   [`Season: ${MONTHS[G.round-1]}`,4,season]];
  return sets.map(([name,pts,ids,note])=>`<div class="set"><div class="info"><b>${name} <span>${pts}</span></b>${note?`<small>${note}</small>`:""}</div><div class="pics">${ids.map(i=>`<i>${face(CARDS[i])}</i>`).join("")}</div></div>`).join("")+
