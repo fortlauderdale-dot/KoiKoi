@@ -183,6 +183,7 @@ header #round{flex:0 0 auto;line-height:38px}
 #coach.help{height:auto;min-height:40px}
 }
 .set>div.info:first-child b{display:flex;justify-content:space-between;align-items:center;gap:6px}.set b span{flex:none}
+#coach.help p+p{margin-top:3px;opacity:.85}
 .math{margin:0 0 8px;font-size:15px;white-space:nowrap}
 .sum{margin:12px 0 0}.sum b{font-size:22px}
 dialog .row.thirds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -536,7 +537,7 @@ function advancedMove(p){
  const holds=k=>{let miss=1;for(let i=0;i<h;i++)miss*=Math.max(0,N-k-i)/(N-i);return 1-miss};
  const gain=(q,cards)=>total([...G.cap[q],...cards])-total(G.cap[q]);
  const worth=c=>value(c)*.6+need(c,p)+need(c,o)*.8;
- let best=null;
+ let best=null;const all=[];
  for(const id of hand){
   const m=matches(id),month=CARDS[id].m,k=hidden.filter(c=>c.m===month).length,mine=hand.filter(x=>CARDS[x].m===month).length;
   for(const pick of (m.length===2?m:[null])){
@@ -557,10 +558,11 @@ function advancedMove(p){
     const bank=Math.max(...un.map(c=>need(c.id,o)+value(c.id)*.3));
     s-=holds(k2)*(danger+bank)*.7;
    }
+   all.push({id,pick,s});
    if(!best||s>best.s)best={id,pick,s};
   }
  }
- return best;
+ best.all=all;return best;
 }
 // Advanced plays each choice out many times, dealing the cards it can't see at random
 let SAMPLES=220;
@@ -867,16 +869,54 @@ function tipLine(id,x){
  const why=!got.length&&G.hand[0].some(c=>matches(c).length)?"no match":reason(id,got);
  return `${label(id)}${m.length===2?`, take ${label(x)}`:""} · ${upper(why)}`;
 }
-function guide(box){
- let text="";
- if(choose){const x=bestOf(matches(G.pending));text=`Take ${label(x)} · ${upper(reason(G.pending,[x]))}`}
- else if(!busy&&G.turn===0){
-  const b=sel===null?advancedMove(0):null,id=b?b.id:sel,m=matches(id),x=m.length===2?(b?.pick??bestOf(m)):null,got=m.length===2?[x]:m;
-  const only=G.hand[0].filter(c=>matches(c).length).length===1?"Only available match":"Only match for this card";
-  if(b){tip=id;text=m.length===1?label(id)+(only==="Only available match"?` · ${only}`:""):tipLine(id,x)}
-  else text=m.length===1?only:explain(sel);
+// what taking these cards does for you, most important first
+function gains(id,got){
+ const cards=[id,...got],after=[...G.cap[0],...cards],C=after.map(i=>CARDS[i]),theirs=G.cap[1].map(i=>CARDS[i]),out=[];
+ const had=yaku(G.cap[0]).map(y=>y[0]),made=yaku(after).map(y=>y[0]).filter(y=>!had.includes(y));
+ if(made.length)out.push(`completes ${made.join(" and ")}`);
+ const adds=names=>cards.some(i=>names.includes(CARDS[i].name)),has=(list,names)=>list.filter(c=>names.includes(c.name)).length;
+ for(const[set,names,size]of[["Moon viewing",["Moon","Sake cup"],2],["Flower viewing",["Curtain","Sake cup"],2],["Boar, deer, bfly",["Boar","Deer","Butterflies"],3],["Poetry",["Poetry Ribbon"],3],["Purple",["Purple Ribbon"],3]]){
+  if(!adds(names)||made.some(m=>m.startsWith(set)))continue;
+  const mine=names.length>1?names.filter(n=>C.some(c=>c.name===n)).length:has(C,names),them=has(theirs,names);
+  if(!them)out.push(`${set} ${mine}/${size}`);else if(mine===1)out.push(`blocks their ${set}`);
  }
- const p=document.createElement("p");p.textContent=text;box.replaceChildren(p);
+ if(stage()===3&&cards.some(i=>CARDS[i].m===G.round-1))out.push(`season ${after.filter(i=>CARDS[i].m===G.round-1).length}/4`);
+ if(cards.some(i=>CARDS[i].t==="B"&&CARDS[i].name!=="Rain man"))out.push(`Bright ${C.filter(c=>c.t==="B"&&c.name!=="Rain man").length}/3`);
+ if(cards.some(i=>CARDS[i].name==="Rain man"))out.push("Rain man only counts as a 4th Bright");
+ for(const[t,name,size]of[["A","Variety",5],["R","Ribbons",5],["C","Junk",10]])
+  if(cards.some(i=>CARDS[i].t===t))out.push(`${name} ${C.filter(c=>c.t===t).length}/${size}`);
+ return out.slice(0,3).join(", ");
+}
+const short=i=>CARDS[i].name==="Rain man"?"Rain man":["Moon","Curtain","Sake cup","Boar","Deer","Butterflies","Poetry Ribbon","Purple Ribbon"].includes(CARDS[i].name)?CARDS[i].name:label(i);
+const unseenOf=m=>{const seen=new Set([...G.hand[0],...G.field,...G.cap[0],...G.cap[1]]);return CARDS.filter(c=>c.m===m&&!seen.has(c.id)).length};
+// the suggested move and why, then how the card she tapped (or the next best) compares
+function lines(b){
+ const opt=id=>b.all.filter(o=>o.id===id).sort((x,y)=>y.s-x.s)[0];
+ const got=o=>{const m=matches(o.id);return m.length===2?[o.pick??bestOf(m)]:m};
+ const move=o=>`${label(o.id)} takes ${got(o).map(short).join(" and ")}: ${gains(o.id,got(o))}`;
+ if(!matches(b.id).length){
+  const first=`Best: ${tipLine(b.id)}`;
+  return sel!==null&&sel!==b.id?[first,explain(sel)]:[first];
+ }
+ const others=b.all.filter(o=>o.id!==b.id&&matches(o.id).length).sort((x,y)=>y.s-x.s);
+ const n=unseenOf(CARDS[b.id].m);
+ const first=`Best: ${move(b)}.${others.length?(n?` Take it now, ${n} unseen could get it.`:""):" Only available match."}`;
+ let o=null,word="";
+ if(sel!==null&&sel!==b.id){
+  if(!matches(sel).length)return [first,`${label(sel)}: ${explain(sel)}`];
+  o=opt(sel);word="Yours";
+ }else if(others.length){o=others[0];word="Next"}
+ if(!o)return [first];
+ const wait=unseenOf(CARDS[o.id].m);
+ return [first,`${word}: ${move(o)}. ${wait?`${got(b).map(short).join(" and ")} is worth more.`:"Can wait, only you can take it."}`];
+}
+function guide(box){
+ let text=[];
+ if(choose){const x=bestOf(matches(G.pending));text=[`Take ${label(x)} · ${upper(reason(G.pending,[x]))}`]}
+ else if(!busy&&G.turn===0&&G.hand[0].length){
+  const b=advancedMove(0);tip=b.id;text=lines(b);
+ }
+ box.replaceChildren(...(text.length?text:[""]).map(t=>{const p=document.createElement("p");p.textContent=t;return p}));
 }
 function coach(){
  const box=$("coach");box.hidden=!(G.learn||help)||G.over||(!!G.asking&&!G.learn);box.className=G.learn?"":"help";tip=null;if(box.hidden)return;
