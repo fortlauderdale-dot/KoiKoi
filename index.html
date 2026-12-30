@@ -188,6 +188,7 @@ dialog .row.thirds button{color:var(--line);border:1px solid #0004;padding:10px 
 dialog .row.thirds button:nth-child(2){background:var(--gold);border-color:var(--gold)}
 dialog .row.thirds button:nth-child(3){background:#6cc27a;border-color:#6cc27a}
 dialog .row.thirds{align-items:stretch}
+dialog .row.thirds button{font-weight:700}
 @media (max-width:600px){dialog .row.thirds{gap:6px}dialog .row.thirds button{font-size:12px;padding:11px 0;white-space:nowrap}.set>div.info:first-child{flex-basis:138px}.set b span{margin-left:4px}}
 </style></head><body>
 <header><b id="round"></b><span id="score"></span><span id="season" hidden></span><span class="sp"></span>
@@ -773,7 +774,7 @@ let hint=false,tip=null;
 const HK="koikoi-help";let help=false;try{help=localStorage.getItem(HK)==="on"}catch(e){}
 function advice(){
  const stopNow=takesPoints(0,2,total(G.cap[0]),true);
- return `<p>Suggestion: ${stopNow?"stop":"Koi Koi"}. ${stopNow?"Playing on looks likely to get you less than you have now.":"Playing on looks likely to get you more than you have now."}</p>`;
+ return `<p><b>Suggestion:</b> ${stopNow?"Stop":"Koi Koi"}. ${stopNow?"Playing on looks likely to get you less than you have now.":"Playing on looks likely to get you more than you have now."}</p>`;
 }
 // the line above the coach already says what to click, so this gives only the reason
 const upper=t=>t[0].toUpperCase()+t.slice(1);
@@ -847,12 +848,12 @@ function modal(title,body,buttons,lock){
 function askKoi(){
  busy=true;G.asking=true;save();
  const pts=total(G.cap[0]),why=[];let worth=pts;
- if(pts>=7&&stage()===3){worth*=2;why.push("7 or more")}
- if(G.koi[1]){worth*=2;why.push("the computer's Koi Koi")}
- const sum=`<p class="sum"><b>${worth} points</b>${why.length?`<br>${pts} points × ${worth/pts} for ${why.join(" and ")}`:""}</p>`;
+ if(pts>=7&&stage()===3){worth*=2;why.push("for scoring 7 or more")}
+ if(G.koi[1]){worth*=2;why.push("because the computer called Koi Koi")}
+ const sum=`<p class="sum"><b>${worth} points</b>${why.length?`<br>${pts} points × ${worth/pts} (Bonus ${why.join(" and ")})`:""}</p>`;
  modal("Koi Koi?",breakdown(0)+(help&&!G.learn?advice():"")+sum+`${G.learn?`<p>Stop takes these points and ends the round. Koi Koi keeps playing for more, but if the computer scores first you get nothing this round and its points double.</p>`:""}`,[
-  ["Look at board",()=>{render();const s=$("status"),n=document.createElement("button");n.textContent="Koi Koi or stop?";n.className="go";n.onclick=askKoi;s.textContent="";s.append(n)}],
-  [`Stop and score ${worth}`,()=>{G.asking=false;stop(0)}],
+  ["Look at Board",()=>{render();const s=$("status"),n=document.createElement("button");n.textContent="Koi Koi or stop?";n.className="go";n.onclick=askKoi;s.textContent="";s.append(n)}],
+  [`Stop and Score ${worth}`,()=>{G.asking=false;stop(0)}],
   ["Koi Koi",()=>{G.asking=false;G.koi[0]=true;log("You called Koi Koi");pass()},true]],true);
  dlg.lastChild.classList.add("thirds");
 }
