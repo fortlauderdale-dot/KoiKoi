@@ -565,17 +565,31 @@ function chooseMove(p,lv){
  }
  return bestMove(p);
 }
+// share of possible deals in which player p scores again after calling koi koi
+function chance(p){
+ const worlds=deals(p);let n=0;
+ for(const w of worlds){const S=state(p,G.hand[p],w);S.koi[p]=true;if(finish(S,1-p,p)>0)n++}
+ return n/worlds.length;
+}
 // true to take the points now, false to call koi koi
-function takesPoints(p,lv,pts){
+// strict is your suggestion in Learn; the computer also watches the game score
+function takesPoints(p,lv,pts,strict){
  const left=G.hand[p].length,o=1-p,close=near(o);
- if(stage()<3||left<=1)return true;
+ if(stage()<3||!left||(strict&&left<=1))return true;
+ let now=pts;if(now>=7)now*=2;if(G.koi[o])now*=2;
+ if(!strict){
+  const behind=G.scores[o]-G.scores[p],toGo=rounds()-G.round+1;
+  // last round and stopping still loses the game
+  if(toGo===1&&now<behind&&chance(p)>=.1)return false;
+  // far enough behind that a small hand doesn't help
+  if((behind-now)/toGo>=5&&chance(p)>=.2)return false;
+  // on the last card it usually stops, not always
+  if(left===1&&Math.random()>=.25)return true;
+ }
  // a beginner chases a big hand and ignores the danger
  if(lv===0)return pts>=10||Math.random()<.2;
- // plays on with a small hand unless you have called koi koi or are close late in the round
  if(lv===1)return !!(G.koi[o]||pts>=7||(close&&left<=3));
- let now=pts;if(now>=7)now*=2;if(G.koi[o])now*=2;
- // the computer takes a few more chances; your suggestion in Learn stays strict
- return koiValue(p)<=now*(p===1?.65:1.05);
+ return koiValue(p)<=now*(strict?1.05:.65);
 }
 function bestMove(p){
   const hand=G.hand[p],seen=new Set([...hand,...G.field,...G.cap[0],...G.cap[1]]);
@@ -751,7 +765,7 @@ function goals(){
 let hint=false,tip=null;
 const HK="koikoi-help";let help=false;try{help=localStorage.getItem(HK)==="on"}catch(e){}
 function advice(){
- const stopNow=takesPoints(0,2,total(G.cap[0]));
+ const stopNow=takesPoints(0,2,total(G.cap[0]),true);
  return `<p><b>Suggestion: ${stopNow?"stop":"koi koi"}.</b> ${stopNow?"Playing on looks likely to get you less than you have now.":"Playing on looks likely to get you more than you have now."}</p>`;
 }
 // the line above the coach already says what to click, so this gives only the reason
@@ -760,8 +774,13 @@ function explain(id){
  const m=matches(id),x=m.length===2?bestOf(m):null;
  if(x!==null)return `Take ${label(x)} · ${upper(reason(id,[x]))}`;
  if(m.length)return upper(reason(id,m));
- if(G.hand[0].some(c=>matches(c).length))return "Another card can match";
- return upper(reason(id,[]).replace(/^no match(, |\. )/,""));
+ const why=reason(id,[]);
+ if(why.startsWith("no match, safe"))return upper(why.replace(/^no match, /,""));
+ const month=CARDS[id].m,seen=new Set([...G.hand[0],...G.field,...G.cap[0],...G.cap[1]]),n=CARDS.filter(c=>c.m===month&&!seen.has(c.id)).length;
+ const risk=n?`${n} unseen ${MONTHS[month]} can take it`:"Nothing unseen can take it";
+ if(G.hand[0].some(c=>matches(c).length))return `${risk} · Another card can match`;
+ const best=advancedMove(0).id;
+ return best===id?`Least to lose · ${risk}`:`${risk} · Better to give up ${label(best)}`;
 }
 // card first, then why
 function tipLine(id,x){
@@ -820,9 +839,13 @@ function modal(title,body,buttons,lock){
 }
 function askKoi(){
  busy=true;G.asking=true;save();
- modal("Koi koi?",breakdown(0)+(help&&!G.learn?advice():"")+`<p><b>Total: ${total(G.cap[0])} points</b></p><p>Cards left in your hand: ${G.hand[0].length}</p>${G.learn?`<p><b>Stop</b> takes these points and ends the round. <b>Koi koi</b> keeps playing for more, but if the computer scores first you get nothing this round and its points double.</p>`:""}`,[
+ const pts=total(G.cap[0]),why=[];let worth=pts;
+ if(pts>=7&&stage()===3){worth*=2;why.push("7 or more")}
+ if(G.koi[1]){worth*=2;why.push("the computer called koi koi")}
+ const sum=why.length?`<p style="font-size:20px"><b>${pts} points, worth ${worth}</b></p><p>Doubled for ${why.join(", and again because ")}</p>`:`<p><b>Total: ${pts} points</b></p>`;
+ modal("Koi koi?",breakdown(0)+(help&&!G.learn?advice():"")+sum+`<p>Cards left in your hand: ${G.hand[0].length}</p>${G.learn?`<p><b>Stop</b> takes these points and ends the round. <b>Koi koi</b> keeps playing for more, but if the computer scores first you get nothing this round and its points double.</p>`:""}`,[
   ["Look at board",()=>{render();const s=$("status"),n=document.createElement("button");n.textContent="Koi koi or stop?";n.className="go";n.onclick=askKoi;s.textContent="";s.append(n)}],
-  ["Stop and score",()=>{G.asking=false;stop(0)}],
+  [`Stop and score ${worth}`,()=>{G.asking=false;stop(0)}],
   ["Koi koi",()=>{G.asking=false;G.koi[0]=true;log("You called koi koi");pass()},true]],true);
 }
 function showResult(){
