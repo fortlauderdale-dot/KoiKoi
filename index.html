@@ -184,6 +184,20 @@ header #round{flex:0 0 auto;line-height:38px}
 }
 .set>div.info:first-child b{display:flex;justify-content:space-between;align-items:center;gap:6px}.set b span{flex:none}
 #coach.help p+p{margin-top:3px;opacity:.85}
+.table #drawn{align-self:center;position:relative}
+#drawn .card.mid:not(.back){position:absolute;left:0;top:calc(50% + 3px);z-index:2}
+.subline .no{text-decoration:line-through;text-decoration-color:#ff4d3d;text-decoration-thickness:1px}
+.ng{text-align:center}.ng .top{position:relative;margin:-4px 0 10px}
+.ng .x{position:absolute;right:-4px;top:-4px;width:32px;height:32px;padding:0;border-radius:50%;font-size:20px;line-height:1;z-index:2}
+.ng .fan{display:flex;justify-content:center;height:66px;padding-top:4px}
+.ng .fan .face{width:36px;height:56px;margin:0 -4px;border-radius:4px;box-shadow:0 2px 6px #0006;transform-origin:50% 140%}
+.ng h3{margin:4px 0 0;font-size:27px;font-weight:900;color:#a32d24;text-shadow:0 2px 0 #f2c14e}
+.ng p{margin:6px 0}.ng .lab{font-weight:800;margin:12px 0 5px}
+.ng .pick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ng .pick button{padding:11px 0;margin:0;font-weight:700;font-size:14px;border:2px solid var(--line);white-space:nowrap;min-width:0}
+.ng .pick button.go{background:var(--gold);border-color:var(--gold)}
+.ng .rounds button{background:#6cc27a;border-color:#6cc27a;font-size:19px}.ng .rounds button.go{background:#a32d24;border-color:#a32d24;color:#fff}
+@media (max-width:600px){.ng .pick button{font-size:12px}.ng .rounds button{font-size:18px}}
 .math{margin:0 0 8px;font-size:15px;white-space:nowrap}
 .sum{margin:12px 0 0}.sum b{font-size:22px}
 dialog .row.thirds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -303,10 +317,17 @@ function bank(){
 }
 function chooseGame(){
  if(G.learn)return modal("Start practice over?","",[["Cancel",resume],["Start over",()=>{token++;newGame(3,true)},true]],true);
- const pick=n=>[`${n} rounds`,()=>{token++;newGame(n)},n===6];
- modal("New game",(G.over&&G.round===rounds()?"":"<p>The game in progress will not count toward lifetime points.</p>")+`<p>Lifetime points: <b>${signed(life)}</b></p><b>Difficulty</b><div class="levels">${LEVELS.map((n,i)=>`<button id="lv${i}"${i===level?' class="go"':""}>${n}</button>`).join("")}</div><button id="bPractice">Practice rounds</button><p><b>Rounds</b></p>`,[["Cancel",resume],pick(3),pick(6),pick(9),pick(12)],true);
- const pr=$("bPractice");if(pr)pr.onclick=()=>{dlg.close();switchMode(true)};
- LEVELS.forEach((n,i)=>{const b=$("lv"+i);if(b)b.onclick=()=>{level=i;try{localStorage.setItem("koikoi-level",i)}catch(e){}LEVELS.forEach((_,j)=>$("lv"+j).className=j===i?"go":"")}});
+ const fan=[0,8,40,28,44].map((i,k)=>face(CARDS[i]).replace('style="',`style="transform:rotate(${(k-2)*9}deg);`)).join("");
+ modal("",`<div class="ng"><div class="top"><button class="x" id="bX" aria-label="Close">×</button><div class="fan">${fan}</div><h3>New Game</h3></div>`+
+  (G.over&&G.round===rounds()?"":"<p><small>The game in progress will not count toward lifetime points.</small></p>")+
+  `<p>Lifetime points: <b>${signed(life)}</b></p><p class="lab">Difficulty</p><div class="pick"><button id="bPractice">Practice</button>${LEVELS.map((n,i)=>`<button id="lv${i}"${i===level?' class="go"':""}>${n}</button>`).join("")}</div>`+
+  `<p class="lab">Rounds</p><div class="pick rounds">${[3,6,9,12].map(n=>`<button id="r${n}"${n===6?' class="go"':""}>${n}</button>`).join("")}</div></div>`,[],true);
+ dlg.querySelector("h2").hidden=true;
+ const on=(id,fn)=>{const b=$(id);if(b)b.onclick=fn};
+ on("bX",()=>{dlg.close();resume()});
+ on("bPractice",()=>{dlg.close();switchMode(true)});
+ [3,6,9,12].forEach(n=>on("r"+n,()=>{dlg.close();token++;newGame(n)}));
+ LEVELS.forEach((n,i)=>on("lv"+i,()=>{level=i;try{localStorage.setItem("koikoi-level",i)}catch(e){}LEVELS.forEach((_,j)=>$("lv"+j).className=j===i?"go":"")}));
 }
 function newGame(total=6,learn=false){clearFx();copied=null;try{localStorage.removeItem(CK)}catch(e){}G={round:1,total,learn,level,scores:[0,0],dealer:0,log:[],results:[]};deal()}
 function deal(){
@@ -504,9 +525,19 @@ function finishTurn(p){
 }
 function askDraw(){busy=true;choose={ids:matches(G.pending),card:G.pending};G.msg=`Flipped ${label(G.pending)}. Choose which card it takes.`;render()}
 async function endDraw(p,card,pick){
- const t=token,d=$("drawn"),n=d.children&&d.children[G.drawn!==null?1:0];
- const from=document.body&&n?rect(n):null;
+ const t=token,d=$("drawn"),shown=G.drawn!==null,n=d.children&&d.children[shown?1:0];
+ let from=document.body&&n?rect(n):null;
  busy=true;G.drawn=null;say(p,p?"Computer's turn":"Your turn");
+ if(from&&!shown){
+  // computer's flips turn over toward the top, yours toward the bottom
+  const side={left:from.left,top:from.top+(p?-1:1)*(from.height/2+3),width:from.width,height:from.height};
+  if(!still()){
+   const g=el(card,"mid ghost "+(p?"red":"mine"));document.body.append(g);g.style.left=side.left+"px";g.style.top=side.top+"px";
+   g.animate([{transform:`translate(0,${from.top-side.top}px) scaleX(.05)`},{transform:"translate(0,0) scaleX(1)"}],{duration:320,easing:"ease-out",fill:"both"});
+   sfx("clack");await pause(700);g.remove();if(t!==token)return;
+  }
+  from=side;
+ }
  await move(p,card,pick,from);if(t!==token)return;
  const res=resolve(p,card,pick);G.msg="";log(`${who(p)} flipped: ${res}`);G.pending=null;
  sortAll();render();check(p);
@@ -574,8 +605,20 @@ function seasonKey(p,u){const m=CARDS[u].m,n=a=>a.filter(i=>CARDS[i].m===m).leng
 // how many of the season cards player p holds or has taken, while the other player has none
 function seasonHeld(p){const m=G.round-1,n=a=>a.filter(i=>CARDS[i].m===m).length;return stage()===3&&!n(G.cap[1-p])?n(G.cap[p])+n(G.hand[p]):0}
 const breaksSeason=(p,id)=>CARDS[id].m===G.round-1&&seasonHeld(p)>=2;
+// can card u still help player p score in the turns that are left?
+function live(u,p){
+ const c=CARDS[u],mine=G.cap[p].map(i=>CARDS[i]),theirs=G.cap[1-p].map(i=>CARDS[i]),turns=G.hand[p].length;
+ if(seasonKey(p,u))return true;
+ // Rain man needs three other Brights first
+ if(c.name==="Rain man"){const n=mine.filter(x=>x.t==="B").length;return n>=2||(n>=1&&turns>=5)||turns>=7}
+ if(c.t==="B")return true;
+ if(c.name==="Sake cup")return !["Moon","Curtain"].every(n=>theirs.some(x=>x.name===n));
+ for(const[names,size]of[[["Boar","Deer","Butterflies"],3],[["Poetry Ribbon"],3],[["Purple Ribbon"],3]])
+  if(names.includes(c.name)&&!theirs.some(x=>names.includes(x.name))&&size-mine.filter(x=>names.includes(x.name)).length<=turns+1)return true;
+ return (c.t==="C"?10:5)-mine.filter(x=>x.t===c.t).length<=turns+1;
+}
 // what a held card is waiting for, when it is worth saying
-function holdFor(u){return seasonKey(0,u)?`last ${MONTHS[CARDS[u].m]} for the season`:value(u)>5?CARDS[u].name||TYPE[CARDS[u].t]:null}
+function holdFor(u){return !live(u,0)?null:seasonKey(0,u)?`last ${MONTHS[CARDS[u].m]} for the season`:value(u)>5?CARDS[u].name||TYPE[CARDS[u].t]:null}
 // uses only what that player can see: never the other hand or the deck
 function lockOn(p,id){
  const m=CARDS[id].m,seen=new Set([...G.hand[p],...G.field,...G.cap[0],...G.cap[1]]),u=CARDS.filter(c=>c.m===m&&!seen.has(c.id));
@@ -600,13 +643,13 @@ function advancedMove(p){
     // no need to hurry for a card nobody else can take
     if(mine>=2&&k===0)s-=14;
     else s+=holds(k)*6;
-   }else{const u=lockOn(p,id);s=-worth(id)*.3-(breaksSeason(p,id)?5*seasonHeld(p):0)+(mine>=2&&k===0?5:0)-(u===null?0:value(u)*.5+need(u,p));}
+   }else{let u=lockOn(p,id);if(u!==null&&!live(u,p))u=null;s=-worth(id)*.3-(breaksSeason(p,id)?5*seasonHeld(p):0)+(mine>=2&&k===0?5:0)-(u===null?0:value(u)*.5+need(u,p));}
    // what stays on the table is what the other player can take
    for(const month2 of new Set(left.map(f=>CARDS[f].m))){
     const cards=left.filter(f=>CARDS[f].m===month2),un=hidden.filter(c=>c.m===month2),k2=un.length;
     if(!k2)continue;
     const danger=Math.max(...cards.map(c=>need(c,o)+value(c)*.3+gain(o,[c])*20));
-    const bank=Math.max(...un.map(c=>need(c.id,o)+value(c.id)*.3));
+    const bank=Math.max(...un.map(c=>need(c.id,o)+value(c.id)*.3+gain(o,[c.id,...cards.slice(0,1)])*20));
     s-=holds(k2)*(danger+bank)*.7;
    }
    all.push({id,pick,s});
@@ -721,7 +764,7 @@ function bestMove(p){
      if(!best||s>best.s)best={id,pick,s};
     }
    }else{
-    const key=lockOn(p,id);
+    let key=lockOn(p,id);if(key!==null&&!live(key,p))key=null;
     let s=-value(id)-(breaksSeason(p,id)?5*seasonHeld(p):0)-u.length*3+(mine>=2?6:0)-(key===null?0:value(key)*.5+(seasonKey(p,key)?8:0))-Math.max(0,...u.map(value))*.2;
     if(!best||s>best.s)best={id,pick:null,s};
    }
@@ -805,11 +848,12 @@ function piles(n,cap){fill(n,[["C","Junk"],["R","Ribbons"],["A","Variety"],["B",
  const rain=list.some(i=>CARDS[i].name==="Rain man"),non=list.length-(rain?1:0);
  // Rain man only counts once there are three other Brights
  head.textContent=t!=="B"?`${title} ${list.length}/${t==="C"?10:5}`:non<3?`${title} ${non}/3`:`${title} ${list.length}/${Math.min(list.length+1,5)}`;
- const line=document.createElement("p");line.className="subline";line.innerHTML=subline(t,list,rain&&non<3)||"&nbsp;";list.forEach(i=>cards.append(el(i,`mini${(G.fresh||[]).includes(i)?" fresh":""}${sel!==null&&CARDS[i].m===CARDS[sel].m?" same":""}`)));box.append(head,line,cards);box.onclick=()=>zoom(`${n.id==="mcap"?"Your":"Computer's"} ${head.textContent}`,list);return box}))}
-function subline(t,list,waiting){
+ const line=document.createElement("p");line.className="subline";line.innerHTML=subline(t,list,rain&&non<3,(cap===G.cap[0]?G.cap[1]:G.cap[0]).map(i=>CARDS[i].name))||"&nbsp;";list.forEach(i=>cards.append(el(i,`mini${(G.fresh||[]).includes(i)?" fresh":""}${sel!==null&&CARDS[i].m===CARDS[sel].m?" same":""}`)));box.append(head,line,cards);box.onclick=()=>zoom(`${n.id==="mcap"?"Your":"Computer's"} ${head.textContent}`,list);return box}))}
+function subline(t,list,waiting,other){
+ const blocked=(html,set)=>other.some(n=>set.includes(n))?`<span class="no">${html}</span>`:html;
  const names=list.map(i=>CARDS[i].name),count=x=>names.filter(n=>n===x).length;
- if(t==="R")return [["Poetry","Poetry Ribbon"],["Purple","Purple Ribbon"]].filter(([,x])=>count(x)).map(([l,x])=>`${l} ${count(x)}/3`).join(" · ");
- if(t==="A"){const set=[["Boar","Boar"],["Deer","Deer"],["Bfly","Butterflies"]];return set.some(([,x])=>count(x))?set.map(([l,x])=>`<span class="${count(x)?"got":"need"}">${l}</span>`).join(" · "):""}
+ if(t==="R")return [["Poetry","Poetry Ribbon"],["Purple","Purple Ribbon"]].filter(([,x])=>count(x)).map(([l,x])=>blocked(`${l} ${count(x)}/3`,[x])).join(" · ");
+ if(t==="A"){const set=[["Boar","Boar"],["Deer","Deer"],["Bfly","Butterflies"]];return set.some(([,x])=>count(x))?blocked(set.map(([l,x])=>`<span class="${count(x)?"got":"need"}">${l}</span>`).join(" · "),set.map(y=>y[1])):""}
  return waiting?"Rain is 4th":"";
 }
 // tap a box to see its cards full size, tap anywhere to close
@@ -945,10 +989,19 @@ const unseenOf=m=>{const seen=new Set([...G.hand[0],...G.field,...G.cap[0],...G.
 function risk(id){
  const seen=new Set([...G.hand[0],...G.field,...G.cap[0],...G.cap[1]]),u=CARDS.filter(c=>c.m===CARDS[id].m&&!seen.has(c.id));
  if(!u.length)return "Safe, nothing unseen can take it.";
+ const before=yaku(G.cap[1]).map(y=>y[0]);
+ const scores=u.map(c=>{const after=[...G.cap[1],c.id,id],y=yaku(after).filter(x=>!yaku(G.cap[1]).some(z=>z[0]===x[0]&&z[1]>=x[1]));return{c,y,pts:total(after)-total(G.cap[1])}}).filter(x=>x.pts>0).sort((a,b)=>b.pts-a.pts)[0];
+ if(scores){
+  const{c,y,pts}=scores,had=G.cap[1].map(i=>CARDS[i].name);
+  const part={"Moon viewing":["Moon","Sake cup"],"Flower viewing":["Curtain","Sake cup"],"Boar, deer, butterflies":["Boar","Deer","Butterflies"],"Poetry Ribbons":["Poetry Ribbon"],"Purple Ribbons":["Purple Ribbon"]}[y[0]?.[0]];
+  const owns=part&&[...new Set(had.filter(n=>part.includes(n)))];
+  const sets=y.map(x=>x[0].replace("Boar, deer, butterflies","Boar·Deer·Bfly")).join(" and ")||"more points";
+  return `Don't give it up. If they have the ${!c.name||c.name==="Ribbon"?label(c.id):c.name}, they take it and score ${pts} (${sets})${owns?.length?`, since they already have the ${owns.join(" and ")}`:""}.`;
+ }
  const kinds=new Map;for(const c of u){const n=c.name||TYPE[c.t];kinds.set(n,[c.id,(kinds.get(n)?.[1]||0)+1])}
  const sets=t=>t.split(", ").filter(x=>/viewing|Boar|Poetry|Purple|Bright \d|completes/.test(x));
  const list=[...kinds].map(([n,[i,k]])=>`${k>1?`${k} `:""}${n}`),got=[...new Set([...kinds].flatMap(([,[i]])=>sets(gains(i,[id],1))))];
- return `${list.join(" or ")} could take it${got.length?`, giving them ${got.join(" and ")}`:""}.`;
+ return `${list.join(" or ")} could take it${got.length?`, giving them ${got.join(" and ")}`:", but wouldn't score from it yet"}.`;
 }
 const seasonNote=()=>`you hold ${seasonHeld(0)} of the 4 ${MONTHS[G.round-1]} for the season`;
 // advice about putting a card on the field
@@ -964,7 +1017,10 @@ function lines(b){
  const move=o=>`${label(o.id)} takes ${got(o).map(short).join(" and ")}: ${gains(o.id,got(o))}`;
  if(!matches(b.id).length){
   const first=`Best: put down ${label(b.id)}. ${discard(b.id,b.id)}`;
-  return sel!==null&&sel!==b.id?[first,`${label(sel)}: ${matches(sel).length?explain(sel):discard(sel,b.id)}`]:[first];
+  if(sel!==null&&sel!==b.id)return [first,`${label(sel)}: ${matches(sel).length?explain(sel):discard(sel,b.id)}`];
+  // with nothing tapped, warn about a card that would hand them points
+  const bad=G.hand[0].filter(x=>x!==b.id&&!matches(x).length).map(x=>[x,discard(x,b.id)]).find(([,t])=>t.startsWith("Don't"));
+  return bad?[first,`${label(bad[0])}: ${bad[1]}`]:[first];
  }
  const others=b.all.filter(o=>o.id!==b.id&&matches(o.id).length).sort((x,y)=>y.s-x.s);
  const n=unseenOf(CARDS[b.id].m);
