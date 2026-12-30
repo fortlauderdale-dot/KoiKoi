@@ -172,8 +172,8 @@ header{gap:2px 8px;padding-bottom:2px}
 .pile .card.mini:last-child{flex:0 0 26px}
 .pile .card.mini .face{flex:none}
 /* hand in one row of 8 */
-#hand{display:grid;grid-template-columns:repeat(8,var(--w));--w:calc((100vw - 33px)/8);gap:3px;justify-content:center;padding-top:8px}
-#hand .card{--w:calc((100vw - 33px)/8);height:calc((var(--w) - 8px)*1.6 + 28px)}
+#hand{display:flex;flex-wrap:nowrap;--w:calc((100vw - 33px)/8);gap:3px;justify-content:center;padding-top:8px}
+#hand .card{--w:calc((100vw - 33px)/8);flex:none;height:calc((var(--w) - 8px)*1.6 + 28px)}
 #hand .card .face{width:calc(var(--w) - 8px);height:calc((var(--w) - 8px)*1.6)}
 #hand .mn{display:none}#hand .m{font-size:9px;letter-spacing:0}
 #hand .card .t{font-size:7px;letter-spacing:-.4px;padding:0}#hand .card.long .t{font-size:6.2px;letter-spacing:-.4px}
