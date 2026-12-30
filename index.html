@@ -598,10 +598,10 @@ function canScore(i){
 }
 function closeTo(p){
  const mine=G.cap[p],gone=new Set(G.cap[1-p]),out=[];
- const set=(name,ids,size=ids.length)=>{const have=ids.filter(i=>mine.includes(i)),left=ids.filter(i=>!mine.includes(i)&&!gone.has(i)),miss=size-have.length;if(have.length&&miss>0&&miss<=left.length&&miss<=2)out.push({miss,text:miss===1&&left.length===1?`${CARDS[left[0]].name||TYPE[CARDS[left[0]].t]} for ${name}`:`${miss} more for ${name}`})};
+ const set=(name,ids,size=ids.length)=>{const have=ids.filter(i=>mine.includes(i)),left=ids.filter(i=>!mine.includes(i)&&!gone.has(i)),miss=size-have.length;if(have.length&&miss>0&&miss<=left.length&&miss<=(p?1:2))out.push({miss,text:miss===1&&left.length===1?`${CARDS[left[0]].name||TYPE[CARDS[left[0]].t]} for ${name}`:`${miss} more for ${name}`})};
  set("Boar Deer Butterflies",[24,36,20]);set("Flower viewing",[8,32]);set("Moon viewing",[28,32]);
  set("Poetry ribbons",[1,5,9]);set("Purple ribbons",[21,33,37]);
- const of=t=>CARDS.filter(c=>c.t===t).map(c=>c.id),count=(name,t,n)=>{const have=mine.filter(i=>CARDS[i].t===t).length,left=of(t).filter(i=>!mine.includes(i)&&!gone.has(i)).length,miss=n-have;if(miss>0&&miss<=2&&miss<=left)out.push({miss,text:`${miss} more for ${name}`})};
+ const of=t=>CARDS.filter(c=>c.t===t).map(c=>c.id),count=(name,t,n)=>{const have=mine.filter(i=>CARDS[i].t===t).length,left=of(t).filter(i=>!mine.includes(i)&&!gone.has(i)).length,miss=(t==="B"&&mine.includes(40)?4:n)-have;if(miss>0&&miss<=(p&&t!=="C"?1:2)&&miss<=left)out.push({miss,text:`${miss} more for ${name}`})};
  count("Variety","A",5);count("Ribbons","R",5);count("Junk","C",10);count("Brights","B",3);
  return out.sort((a,b)=>a.miss-b.miss).slice(0,2).map(x=>x.text);
 }
