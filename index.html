@@ -368,6 +368,54 @@ const buf={},gain={},LOUD={calm:.45,koi:.9,tense:.35,clack:.6,win:.6,match:.5};
 try{quiet=localStorage.getItem(SK)==="off"}catch(e){}
 const AC=typeof window!=="undefined"&&(window.AudioContext||window.webkitAudioContext);
 // called from a tap or click, which is the only time a phone lets audio start
+// five quiet loops made by the page itself, one per round after the first
+function makeSong(n){
+ const R=22050,hz=m=>440*2**((m-69)/12);
+ // [beat length, scale, low note, instrument, melody in scale steps (null rests), bass steps, beats per bar]
+ const S=[
+  // koto: slow plucked strings
+  [.84,[0,2,5,7,9],62,"koto",[0,2,3,null,4,3,2,null,0,2,3,5,4,null,null,null,5,4,3,null,4,3,2,null,3,2,0,1,0,null,null,null],[0,3,0,2,0,3,1,0],4],
+  // wind bells: sparse and high
+  [1.05,[0,2,4,7,9],72,"bell",[4,null,2,null,null,3,null,null,5,null,4,null,null,null,1,null,2,null,null,0,null,null,3,null,4,null,2,null,1,null,0,null],[0,2,3,0,1,3,2,0],4],
+  // bamboo flute over a low drone
+  [.92,[0,2,3,7,8],67,"flute",[0,null,2,3,3,null,4,3,2,null,null,null,3,2,1,0,4,null,5,4,3,null,2,null,3,2,1,null,0,null,null,null],[0,0,3,0,0,4,3,0],4],
+  // wooden mallets in three
+  [.52,[0,2,4,7,9],60,"wood",[0,2,4,5,4,2,3,5,7,6,5,null,4,5,7,8,7,5,4,2,3,2,0,null],[0,3,4,0,3,1,4,0],3],
+  // music box arpeggios
+  [.40,[0,2,4,7,9],74,"box",[0,2,4,5,4,2,1,3,5,6,5,3,2,4,6,7,6,4,1,3,4,5,3,1,0,2,4,7,4,2,3,5,7,8,7,5,2,4,5,4,2,1,0,2,1,0,null,null],[0,1,2,1,3,2,0,0],6]];
+ let[beat,scale,low,kind,mel,bass,bar]=S[n-1];
+ // the two quick ones answer themselves two steps higher, so the loop isn't so short
+ if(n>3){const k=Math.floor(mel.length*.75);mel=[...mel,...mel.map((d,i)=>d===null||i>=k?d:d+2)];bass=[...bass,...bass]}
+ const note=d=>low+12*Math.floor(d/scale.length)+scale[((d%scale.length)+scale.length)%scale.length];
+ const len=Math.round(mel.length*beat*R),out=new Float32Array(len);
+ // tails wrap round to the start, so the loop has no seam
+ const add=(at,secs,f,amp,fn)=>{const i0=Math.round(at*R),m=Math.round(secs*R);for(let i=0;i<m;i++){const t=i/R;out[(i0+i)%len]+=amp*fn(t,f,secs)*Math.min(1,(secs-t)/.05)}};
+ const w=2*Math.PI,voice={
+  koto:(t,f)=>Math.min(1,t/.004)*[1,.55,.35,.2,.12].reduce((s,a,k)=>s+a*Math.sin(w*f*(k+1)*t*(1+.0004*k))*Math.exp(-t*(1.6+k*1.3)),0),
+  bell:(t,f)=>Math.min(1,t/.003)*(Math.sin(w*f*t)*Math.exp(-t*1.1)+.35*Math.sin(w*f*2.76*t)*Math.exp(-t*3)+.12*Math.sin(w*f*5.4*t)*Math.exp(-t*6)),
+  flute:(t,f,d)=>{const env=Math.min(1,t/.14)*Math.min(1,(d-t)/.3),p=w*f*t+.9*Math.sin(w*5*t)*Math.min(1,t/.5);return env*(Math.sin(p)+.22*Math.sin(2*p)+.08*Math.sin(3*p)+.03*(Math.random()*2-1))},
+  wood:(t,f)=>Math.min(1,t/.004)*(Math.sin(w*f*t)*Math.exp(-t*4.5)+.25*Math.sin(w*f*3.93*t)*Math.exp(-t*14)),
+  box:(t,f)=>Math.min(1,t/.003)*(Math.sin(w*f*t)*Math.exp(-t*2.4)+.3*Math.sin(w*f*3*t)*Math.exp(-t*5)),
+  pad:(t,f,d)=>Math.min(1,t/.8)*Math.min(1,(d-t)/.8)*(Math.sin(w*f*t)+.3*Math.sin(w*f*2*t)+.5*Math.sin(w*f*1.004*t))};
+ const ring={koto:3,bell:4,flute:0,wood:1.4,box:2}[kind];
+ mel.forEach((d,i)=>{if(d===null)return;let hold=1;if(kind==="flute"){while(mel[i+hold]===null&&hold<4)hold++}
+  add(i*beat,kind==="flute"?hold*beat*.95:ring,hz(note(d)),kind==="flute"?.5:.55,voice[kind])});
+ const step=mel.length/bass.length;
+ bass.forEach((d,i)=>{const at=i*step*beat,secs=step*beat+.8;
+  add(at,secs,hz(note(d)-24),kind==="flute"?.2:.12,voice.pad);
+  if(kind==="koto"||kind==="wood")for(let b=0;b<step;b+=bar)add((i*step+b)*beat,2,hz(note(d)-12),.28,voice[kind]);});
+ // same loudness as the first calm track
+ const rms=Math.sqrt(out.reduce((s,x)=>s+x*x,0)/len),k=.094/rms;
+ for(let i=0;i<len;i++)out[i]=Math.tanh(out[i]*k/.8)*.8;
+ return out;
+}
+// round 1 keeps the first calm track, rounds 2-6 get their own, then they repeat
+function calmSong(){
+ const n=(G.round-1)%6;if(!n)return "calm";
+ const k="calm"+n;
+ if(!buf[k]){const data=makeSong(n),b=ctx.createBuffer(1,data.length,22050);b.getChannelData(0).set(data);buf[k]=b;LOUD[k]=LOUD.calm}
+ return k;
+}
 function wake(){
  if(!AC)return;
  if(!ctx){
@@ -387,7 +435,7 @@ function start(name,loop){
 function sfx(n){if(quiet||!ctx||!buf[n])return;start(n,false)}
 function music(){
  if(!ctx||!G)return;
- wanted=quiet?null:G.over?"calm":G.koi[0]||G.koi[1]?"koi":G.hand.every(h=>h.length<=3)?"tense":"calm";
+ wanted=quiet?null:G.over?calmSong():G.koi[0]||G.koi[1]?"koi":G.hand.every(h=>h.length<=3)?"tense":calmSong();
  if(playing?.name===wanted||(wanted&&!buf[wanted]))return;
  const now=ctx.currentTime;
  if(playing){playing.g.gain.setValueAtTime(playing.g.gain.value,now);playing.g.gain.linearRampToValueAtTime(0,now+.6);playing.src.stop(now+.65);playing=null}
