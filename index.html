@@ -718,6 +718,16 @@ function reason(id,got){
   const holds=p=>G.cap[p].some(i=>names.includes(CARDS[i].name));
   if(holds(1)&&!holds(0)&&got.length&&all.some(i=>names.includes(CARDS[i].name)))return `it blocks the computer's ${set}`;
  }
+ // with no real choice, say that and skip the trivia about the card
+ if(G.hand[0].includes(id)&&matches(id).length!==2){
+  const others=G.hand[0].filter(x=>x!==id);
+  if(!others.length)return "it's your last card";
+  if(!others.some(x=>matches(x).length)){
+   const seen=new Set([...G.hand[0],...G.field,...G.cap[0],...G.cap[1]]);
+   const safe=others.filter(x=>value(x)>=10&&CARDS.some(c=>c.m===CARDS[x].m&&!seen.has(c.id))).sort((a,b)=>value(b)-value(a))[0];
+   return `it's your only card that takes something${safe===undefined?"":`, and your ${CARDS[safe].name.toLowerCase()} stays safe in your hand`}`;
+  }
+ }
  const c=CARDS[bestOf(all)];
  if(c.t==="B")return `${label(c.id)} is a bright, the biggest points`;
  if(c.name==="Sake cup")return "the sake cup scores 5 with the curtain or the moon";
