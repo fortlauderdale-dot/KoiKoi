@@ -874,16 +874,18 @@ function canScore(i){
  const m=matches(i),now=total(G.cap[0]);
  return (m.length===2?m.map(x=>[x]):m.length?[m]:[]).some(s=>total([...G.cap[0],i,...s])>now);
 }
-// colors a captured box when a set in it is getting close ("warm") or one card away ("hot")
+// colors a captured box: "warm" once you hold part of a named set, "hot" when one card away
+// a named set stops counting as soon as the other player takes one of its cards
 function heat(p){
  const mine=G.cap[p],gone=new Set(G.cap[1-p]),out={};
  const mark=(t,lv)=>{if(out[t]!=="hot")out[t]=lv};
  const of=t=>CARDS.filter(c=>c.t===t).map(c=>c.id);
- const goal=(ids,size,warm)=>{const have=ids.filter(i=>mine.includes(i)).length,left=ids.filter(i=>!mine.includes(i)&&!gone.has(i)),miss=size-have;
-  if(!have||miss<1||miss>left.length||miss>warm)return;const lv=miss===1&&have>1?"hot":"warm";
-  ids.filter(i=>mine.includes(i)||left.includes(i)).forEach(i=>mark(CARDS[i].t,lv))};
- [[24,36,20],[8,32],[28,32],[1,5,9],[21,33,37]].forEach(ids=>goal(ids,ids.length,1));
- goal(of("A"),5,2);goal(of("R"),5,2);goal(of("C"),10,2);goal(of("B"),mine.includes(40)?4:3,1);
+ const named=ids=>{const have=ids.filter(i=>mine.includes(i)),left=ids.filter(i=>!mine.includes(i)&&!gone.has(i)),miss=ids.length-have.length;
+  if(!have.length||!miss||miss>left.length)return;have.forEach(i=>mark(CARDS[i].t,miss===1&&ids.length===3?"hot":"warm"))};
+ [[24,36,20],[1,5,9],[21,33,37],[8,32],[28,32]].forEach(named);
+ const count=(t,size,warnAt)=>{const have=mine.filter(i=>CARDS[i].t===t).length,left=of(t).filter(i=>!mine.includes(i)&&!gone.has(i)).length,miss=size-have;
+  if(miss>0&&miss<=warnAt&&miss<=left)mark(t,miss===1?"hot":"warm")};
+ count("A",5,1);count("R",5,1);count("C",10,2);count("B",mine.includes(40)?4:3,1);
  return out;
 }
 function sparkle(){
