@@ -346,6 +346,12 @@ header #score{margin-right:0}header #round{line-height:22px}
 .card:not(.mini):not(#ohand *) .face{flex:1 1 0!important;min-height:0;width:100%!important;height:auto!important;margin:0!important}
 @media (pointer:coarse) and (orientation:portrait) and (max-width:600px){:is(#hand,#zoom) .card{height:calc((var(--w) - 8px)*1.6 + 26px)!important}}
 </style>
+<style>
+/* "Rain is 4th" stays on the Brights title row */
+main .pile>div:nth-child(4)>.subline{position:absolute;right:4px;top:3px;margin:0;white-space:nowrap}
+@media (pointer:coarse) and (orientation:portrait) and (max-width:600px){main .pile>div:nth-child(4)>.subline{font-size:7.5px;letter-spacing:-.3px}}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:500px){main .pile>div:nth-child(4)>.subline{font-size:6.5px;letter-spacing:-.3px}}
+</style>
 </head><body>
 <header><b id="round"></b><span id="score"></span><span id="season" hidden></span><span class="sp"></span>
 <button id="bSound" aria-label="Sound on">Sound</button><button id="bLearn">Learn</button><button id="bYaku">Points</button><button id="bLog" hidden>Log</button><button id="bCopy">Copy</button><button id="bNew">New game</button></header>
