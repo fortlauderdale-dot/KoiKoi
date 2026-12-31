@@ -261,7 +261,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 54px 4
 #ohand{grid-area:ohand;height:36px;min-height:0;padding:0;margin:0 0 2px;justify-content:center;gap:3px}#ohand .card{--w:min(26px,calc((100vw - 530px)/8));width:var(--w);height:36px}
 #ocap{grid-area:ocap;align-self:start}#mcap{grid-area:mcap;align-self:end;margin-top:4px}
 main .pile{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:4px 2px}
-main .pile>div:nth-child(1){order:1;grid-column:span 16}main .pile>div:nth-child(4){order:2;grid-column:span 8}main .pile>div:nth-child(2){order:3;grid-column:span 11}main .pile>div:nth-child(3){order:4;grid-column:span 13}
+main .pile>div:nth-child(2){order:1;grid-column:span 12}main .pile>div:nth-child(3){order:2;grid-column:span 12}main .pile>div:nth-child(1){order:3;grid-column:span 16}main .pile>div:nth-child(4){order:4;grid-column:span 8}
 main .pile>div{display:flex;flex-direction:column;align-items:stretch;min-width:0;padding:2px 5px 3px;margin:0;overflow:hidden}
 main .pile h3{font-size:11px;line-height:13px;margin:0;text-align:left}main .pile .subline{position:static;font-size:8px;line-height:10px;height:10px;margin:0;white-space:nowrap;letter-spacing:-.2px;text-align:left}
 main #ocap>div>div,main #mcap>div>div{min-height:36px;height:36px;padding:0 0 0 8px;flex-wrap:nowrap;justify-content:flex-start}
@@ -310,7 +310,7 @@ main #status{height:22px;min-height:22px;margin:-22px auto 0;width:max-content;m
 main #status:not(:empty){background:var(--felt2);border-radius:11px;padding:0 12px}
 main #status:has(button){height:42px;margin:-42px auto 0;line-height:normal}
 main .pile{grid-template-columns:repeat(24,minmax(0,1fr));gap:4px 2px}
-main .pile>div:nth-child(1){order:1;grid-column:span 16}main .pile>div:nth-child(4){order:2;grid-column:span 8}main .pile>div:nth-child(2){order:3;grid-column:span 11}main .pile>div:nth-child(3){order:4;grid-column:span 13}
+main .pile>div:nth-child(2){order:1;grid-column:span 12}main .pile>div:nth-child(3){order:2;grid-column:span 12}main .pile>div:nth-child(1){order:3;grid-column:span 16}main .pile>div:nth-child(4){order:4;grid-column:span 8}
 main .pile>div{display:flex;flex-direction:row;flex-wrap:wrap;align-content:flex-start;justify-content:space-between;align-items:baseline;min-width:0;padding:1px 5px 3px}
 main .pile h3{font-size:12px;line-height:15px;margin:0}
 main .pile .subline{position:static;font-size:9px;line-height:12px;height:12px;margin:0;letter-spacing:-.2px;white-space:nowrap}
