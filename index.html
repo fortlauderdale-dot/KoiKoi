@@ -140,6 +140,7 @@ body{--f:56px}#field{grid-template-columns:repeat(9,var(--f));min-height:var(--f
 .set b span{display:inline-block;margin-left:6px;min-width:22px;height:20px;line-height:20px;padding:0 4px;border-radius:10px;text-align:center;background:var(--gold)}.set small{font-size:10px;line-height:12px}
 .set .pics{flex:1;min-width:0;flex-wrap:nowrap;margin:0;gap:0}.set .pics i{flex:0 1 29px;min-width:0}.set .pics i:last-child{flex:0 0 23px}
 .set .pics .face{width:23px;height:36px}
+.set .pics.junk{flex-wrap:wrap;row-gap:3px}.set .pics.junk i,.set .pics.junk i:last-child{flex:0 0 29px}@media (max-width:600px){.set .pics.junk{max-width:176px;margin-right:auto}}
 @media (pointer:coarse) and (max-width:600px){dialog{width:96vw;max-height:92vh;padding:10px}.set>div.info:first-child{flex-basis:118px;font-size:12px}.card .t{font-size:7px;letter-spacing:-.4px}.card.mid .m{font-size:6px;letter-spacing:-.3px}#hand .m{font-size:7px;letter-spacing:-.6px}}
 @media (pointer:fine){#ohand{min-height:62px}header{min-height:76px;box-sizing:border-box}}
 @media (pointer:fine){#ocap>div>div:has(>:nth-child(9))>:nth-child(n+2){margin-left:-30px}}
@@ -1166,12 +1167,12 @@ function resume(){if(G.asking)askKoi();else if(G.over)showResult()}
 $("bLog").onclick=()=>{modal("Log",`<textarea readonly id="lg"></textarea>`,[["Close",resume,true]]);$("lg").value=G.log.join("\n")};
 // each set shown as the cards it takes
 function points(){
- const of=t=>CARDS.filter(c=>c.t===t).map(c=>c.id),brights=[0,8,28,44],season=[0,1,2,3].map(k=>(G.round-1)*4+k);
- const sets=[["Five brights",10,[0,8,28,40,44]],["Four brights",8,brights],["Rainy four brights",7,[40,0,8,28],"Rain man + any 3"],["Three brights",5,brights,"Any 3"],
-  ["Boar, deer, butterflies",5,[24,36,20]],["Flower viewing",5,[8,32]],["Moon viewing",5,[28,32]],["Poetry Ribbons",5,[1,5,9]],["Purple Ribbons",5,[21,33,37]],
-  ["Variety","1+",of("A"),"Any 5, then +1 each"],["Ribbons","1+",of("R"),"Any 5, then +1 each"],["Junk","1+",of("C").slice(0,7),"Any 10, then +1 each"],
+ const of=t=>CARDS.filter(c=>c.t===t).map(c=>c.id),brights=[8,28,0,44],season=[0,1,2,3].map(k=>(G.round-1)*4+k);
+ const sets=[["Five brights",10,[...brights,40]],["Four brights",8,brights],["Rainy four brights",7,[8,28,0,40],"Rain man + any 3"],["Three brights",5,brights.slice(0,3),"Any 3"],
+  ["Boar, deer, butterflies",5,[24,36,20]],["Flower viewing",5,[32,8]],["Moon viewing",5,[32,28]],["Poetry Ribbons",5,[1,5,9]],["Purple Ribbons",5,[21,33,37]],
+  ["Variety","1+",of("A"),"Any 5, then +1 each"],["Ribbons","1+",of("R"),"Any 5, then +1 each"],["Junk","1+",of("C").filter((i,k,a)=>!k||CARDS[a[k-1]].m!==CARDS[i].m),"Any 10, then +1 each"],
   [`Season: ${MONTHS[G.round-1]}`,4,season]];
- return sets.map(([name,pts,ids,note])=>`<div class="set"><div class="info"><b>${name} <span>${pts}</span></b>${note?`<small>${note}</small>`:""}</div><div class="pics">${ids.map(i=>`<i>${face(CARDS[i])}</i>`).join("")}</div></div>`).join("")+
+ return sets.map(([name,pts,ids,note])=>`<div class="set"><div class="info"><b>${name} <span>${pts}</span></b>${note?`<small>${note}</small>`:""}</div><div class="pics${name==="Junk"?" junk":""}">${ids.map(i=>`<i>${face(CARDS[i])}</i>`).join("")}</div></div>`).join("")+
   `<p><b>Doubled</b> at 7 or more points.</p><p class="credit" style="margin:4px 0 0">Card art by Justin Gabriel, lovethynerd.com. Koi Koi song made for this game by a friend, used with permission. Battle Theme A by cynicmusic.</p>`;
 }
 $("bYaku").onclick=()=>modal("Points",points(),[["Close",resume,true]]);
