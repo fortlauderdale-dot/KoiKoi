@@ -313,6 +313,9 @@ main #ocap>div>div>.card.mini,main #mcap>div>div>.card.mini{--w:var(--pw);width:
 main #ocap>div>div>.card.mini:last-child,main #mcap>div>div>.card.mini:last-child{flex:0 0 var(--pw)}
 main .pile .card.mini .face{flex:none;width:calc(var(--pw) - 2px);height:calc(var(--ph) - 4px)}
 }
+/* how close each box is to scoring */
+main .pile>div.warm{border-color:#ffd23f;box-shadow:inset 0 0 0 2px #ffd23f,0 0 8px #ffd23f;background:#ffd23f26}
+main .pile>div.hot{border-color:#ff4d3d;box-shadow:inset 0 0 0 2px #ff4d3d,0 0 10px #ff4d3d;background:#ff4d3d40}
 </style></head><body>
 <header><b id="round"></b><span id="score"></span><span id="season" hidden></span><span class="sp"></span>
 <button id="bSound" aria-label="Sound on">Sound</button><button id="bLearn">Learn</button><button id="bYaku">Points</button><button id="bLog" hidden>Log</button><button id="bCopy">Copy</button><button id="bNew">New game</button></header>
@@ -853,23 +856,18 @@ function canScore(i){
  const m=matches(i),now=total(G.cap[0]);
  return (m.length===2?m.map(x=>[x]):m.length?[m]:[]).some(s=>total([...G.cap[0],i,...s])>now);
 }
-function closeTo(p){
- const mine=G.cap[p],gone=new Set(G.cap[1-p]),out=[];
- const set=(name,ids,size=ids.length)=>{const have=ids.filter(i=>mine.includes(i)),left=ids.filter(i=>!mine.includes(i)&&!gone.has(i)),miss=size-have.length;if(have.length&&miss>0&&miss<=left.length&&miss<=(p?1:2))out.push({miss,text:miss===1&&left.length===1?`${CARDS[left[0]].name||TYPE[CARDS[left[0]].t]} for ${name}`:`${miss} more for ${name}`})};
- set("Boar Deer Butterflies",[24,36,20]);set("Flower viewing",[8,32]);set("Moon viewing",[28,32]);
- set("Poetry Ribbons",[1,5,9]);set("Purple Ribbons",[21,33,37]);
- const of=t=>CARDS.filter(c=>c.t===t).map(c=>c.id),count=(name,t,n)=>{const have=mine.filter(i=>CARDS[i].t===t).length,left=of(t).filter(i=>!mine.includes(i)&&!gone.has(i)).length,miss=(t==="B"&&mine.includes(40)?4:n)-have;if(miss>0&&miss<=(p&&t!=="C"?1:2)&&miss<=left)out.push({miss,text:`${miss} more for ${name}`})};
- count("Variety","A",5);count("Ribbons","R",5);count("Junk","C",10);count("Brights","B",3);
- return out.sort((a,b)=>a.miss-b.miss).slice(0,2).map(x=>x.text);
+// colors a captured box when a set in it is getting close ("warm") or one card away ("hot")
+function heat(p){
+ const mine=G.cap[p],gone=new Set(G.cap[1-p]),out={};
+ const mark=(t,lv)=>{if(out[t]!=="hot")out[t]=lv};
+ const of=t=>CARDS.filter(c=>c.t===t).map(c=>c.id);
+ const goal=(ids,size,warm)=>{const have=ids.filter(i=>mine.includes(i)).length,left=ids.filter(i=>!mine.includes(i)&&!gone.has(i)),miss=size-have;
+  if(!have||miss<1||miss>left.length||miss>warm)return;const lv=miss===1&&have>1?"hot":"warm";
+  ids.filter(i=>mine.includes(i)||left.includes(i)).forEach(i=>mark(CARDS[i].t,lv))};
+ [[24,36,20],[8,32],[28,32],[1,5,9],[21,33,37]].forEach(ids=>goal(ids,ids.length,1));
+ goal(of("A"),5,2);goal(of("R"),5,2);goal(of("C"),10,2);goal(of("B"),mine.includes(40)?4:3,1);
+ return out;
 }
-let tick=0;
-function ticker(){
- const s=$("status");if(!s||G.msg||G.over||G.asking||G.learn)return;
- const lines=[["you","You need",closeTo(0)],["cpu","Computer needs",closeTo(1)]].flatMap(([c,w,t])=>t.map(x=>[c,w,x]));
- const l=lines.length&&lines[tick%lines.length];
- s.textContent=l?`${l[1]} ${l[2]}`:"";s.className="near "+(l?l[0]:"");
-}
-if(typeof window!=="undefined")setInterval(()=>{tick++;ticker()},2500);
 function sparkle(){
  if(G.turn!==0||busy||G.over)return;
  [...$("hand").children].forEach((c,n)=>{if(!canScore(G.hand[0][n]))return;const s=document.createElement("span");s.className="sparks";s.innerHTML="<i>✦</i><i>✦</i><i>✦</i><i>✦</i><i>✦</i>";c.classList.add("spark");c.append(s)});
@@ -892,7 +890,7 @@ function piles(n,cap){fill(n,[["C","Junk"],["R","Ribbons"],["A","Variety"],["B",
  const rain=list.some(i=>CARDS[i].name==="Rain man"),non=list.length-(rain?1:0);
  // Rain man only counts once there are three other Brights
  head.textContent=t!=="B"?`${title} ${list.length}/${t==="C"?10:5}`:non<3?`${title} ${non}/3`:`${title} ${list.length}/${Math.min(list.length+1,5)}`;
- const line=document.createElement("p");line.className="subline";line.innerHTML=subline(t,list,rain&&non<3,(cap===G.cap[0]?G.cap[1]:G.cap[0]).map(i=>CARDS[i].name))||"&nbsp;";list.forEach(i=>cards.append(el(i,`mini${(G.fresh||[]).includes(i)?" fresh":""}${sel!==null&&CARDS[i].m===CARDS[sel].m?" same":""}`)));box.append(head,line,cards);box.onclick=()=>zoom(`${n.id==="mcap"?"Your":"Computer's"} ${head.textContent}`,list);return box}))}
+ const line=document.createElement("p");line.className="subline";line.innerHTML=subline(t,list,rain&&non<3,(cap===G.cap[0]?G.cap[1]:G.cap[0]).map(i=>CARDS[i].name))||"&nbsp;";list.forEach(i=>cards.append(el(i,`mini${(G.fresh||[]).includes(i)?" fresh":""}${sel!==null&&CARDS[i].m===CARDS[sel].m?" same":""}`)));box.append(head,line,cards);const lv=heat(cap===G.cap[0]?0:1)[t];if(lv)box.classList.add(lv);box.onclick=()=>zoom(`${n.id==="mcap"?"Your":"Computer's"} ${head.textContent}`,list);return box}))}
 function subline(t,list,waiting,other){
  const blocked=(html,set)=>other.some(n=>set.includes(n))?`<span class="no">${html}</span>`:html;
  const names=list.map(i=>CARDS[i].name),count=x=>names.filter(n=>n===x).length;
@@ -928,7 +926,7 @@ function render(){
  $("status").textContent=G.msg;
  const mine=G.turn===0&&!busy&&!G.over;
  $("status").className=mine?"":G.tone||"";
- ticker();
+
  $("field").parentNode?.classList.toggle("cpu",G.turn===1&&!G.over);
  $("field").parentNode?.classList.toggle("you",G.turn===0&&!G.over);
  if(tip!==null)$("hand").children[G.hand[0].indexOf(tip)]?.classList.add("tip");
