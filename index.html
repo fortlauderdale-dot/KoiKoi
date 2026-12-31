@@ -302,8 +302,8 @@ main .pile .card.mini .face{flex:none;width:calc(var(--pw) - 2px);height:calc(va
 }
 /* upright phone: captured cards in two rows of boxes, sized to fill the leftover height */
 @media (pointer:coarse) and (orientation:portrait) and (max-width:600px){
-body{--ph:clamp(35px,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 527px)/4),58px);--pw:calc(var(--ph)*.62)}
-body:has(#coach:not([hidden])){--ph:clamp(35px,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 572px)/4),58px)}
+body{--ph:clamp(35px,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 500px)/4),58px);--pw:calc(var(--ph)*.62)}
+body:has(#coach:not([hidden])){--ph:clamp(35px,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 556px)/4),58px)}
 /* messages float over the bottom of the table so no empty line sits under it */
 main #status{height:22px;min-height:22px;margin:-22px auto 0;width:max-content;max-width:100%;position:relative;z-index:6;line-height:22px}
 main #status:not(:empty){background:var(--felt2);border-radius:11px;padding:0 12px}
@@ -321,6 +321,17 @@ main .pile .card.mini .face{flex:none;width:calc(var(--pw) - 2px);height:calc(va
 /* how close each box is to scoring */
 main .pile>div.warm{border-color:#ffd23f;box-shadow:inset 0 0 0 2px #ffd23f,0 0 8px #ffd23f;background:#ffd23f26}
 main .pile>div.hot{border-color:#ff4d3d;box-shadow:inset 0 0 0 2px #ff4d3d,0 0 10px #ff4d3d;background:#ff4d3d40}
+/* upright phone: season beside the deck, ten table spots */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:600px){
+.table>#season{position:static;display:flex;flex-direction:column;align-items:center;align-self:center;justify-content:center;gap:3px;width:var(--f);flex:none;font-size:11px;line-height:13px;border:0;background:none;padding:0;margin:0}
+.table>#season[hidden]{display:flex;visibility:hidden}
+.table>#season .face{width:calc(var(--f) - 8px);height:calc((var(--f) - 8px)*1.6)}
+.table>#season .scol{display:flex;flex-direction:column;align-items:center;gap:3px}
+#field{grid-template-columns:repeat(5,var(--f))}
+/* rare: more than ten on the table, so make room for a sixth column */
+#field:has(>:nth-child(11)){--f:calc((100vw - 62px)*5/42 - 1px);--fh:calc((var(--f) - 10px)*1.6 + 29px);grid-template-columns:repeat(6,var(--f))}
+header #score{margin-right:0}header #round{line-height:22px}
+}
 </style></head><body>
 <header><b id="round"></b><span id="score"></span><span id="season" hidden></span><span class="sp"></span>
 <button id="bSound" aria-label="Sound on">Sound</button><button id="bLearn">Learn</button><button id="bYaku">Points</button><button id="bLog" hidden>Log</button><button id="bCopy">Copy</button><button id="bNew">New game</button></header>
@@ -422,7 +433,7 @@ function deal(){
 const trio=c=>{const t=G.field.filter(f=>CARDS[f].m===CARDS[c].m);return t.length===3?t.sort((a,b)=>a-b):null};
 const head=c=>trio(c)?.[0]??c;
 // the top row is the computer's side, the bottom row is yours
-const tableCols=()=>typeof window!=="undefined"&&window.matchMedia?.("(pointer:coarse) and (max-height:500px) and (min-width:601px)").matches?6:6;
+const tableCols=()=>typeof window!=="undefined"&&window.matchMedia?.("(pointer:coarse) and (orientation:portrait) and (max-width:600px)").matches?5:6;
 function openSpot(s,p){
  const cols=tableCols(),mine=p===1?0:cols,theirs=cols-mine;
  for(const from of[mine,theirs])for(let i=from;i<from+cols;i++)if(s[i]==null)return i;
@@ -434,6 +445,8 @@ function layout(){
  const s=Array.from(G.slots||[],c=>items.includes(c)?c:null);
  // a dealt stack goes at the far right and fans down into the row below
  if(fresh)items.filter(c=>trio(c)).forEach((c,i)=>s[cols-1-i]=c);
+ // a card left past the last spot (after turning the phone) moves up into a free one
+ for(let i=cols*2;i<s.length;i++)if(s.slice(0,cols*2).some(x=>x==null))s[i]=null;
  s.slice(0,cols).forEach((c,i)=>{if(c!=null&&trio(c))s[i+cols]=-1});
  for(let i=0;i<s.length;i++)s[i]??=null;
  // a deal is split between the two sides; after that a card goes to whoever put it down
@@ -1175,4 +1188,8 @@ function switchMode(learn){
 $("bLearn").onclick=()=>{if(G.learn)return switchMode(false);help=!help;try{localStorage.setItem(HK,help?"on":"off")}catch(e){}render()};
 function boot(){let m;try{m=localStorage.getItem(MK)}catch(e){}switchMode(m==="learn")}
 boot();
-</script><script>{const q=matchMedia("(pointer:coarse) and (orientation:landscape) and (max-height:500px)"),put=()=>{const s=document.getElementById("season"),o=document.getElementById("ohand"),m=document.querySelector("main"),h=document.querySelector("header"),sp=h.querySelector(".sp");if(q.matches){m.prepend(s);h.insertBefore(o,sp)}else{h.insertBefore(s,sp);m.prepend(o)}};q.addEventListener("change",put);put();addEventListener("orientationchange",()=>setTimeout(()=>scrollTo(0,0),300))}</script></body></html>
+</script><script>{const side=matchMedia("(pointer:coarse) and (orientation:landscape) and (max-height:500px)"),up=matchMedia("(pointer:coarse) and (orientation:portrait) and (max-width:600px)"),$=i=>document.getElementById(i),
+put=()=>{const s=$("season"),o=$("ohand"),m=document.querySelector("main"),h=document.querySelector("header"),t=document.querySelector(".table"),sp=h.querySelector(".sp");
+if(side.matches){m.prepend(s);h.insertBefore(o,sp)}else{m.prepend(o);if(up.matches)t.prepend(s);else h.insertBefore(s,sp)}},
+turn=()=>{put();if(G){G.slots=[];render()}};
+side.addEventListener("change",turn);up.addEventListener("change",turn);put();addEventListener("orientationchange",()=>setTimeout(()=>scrollTo(0,0),300))}</script></body></html>
