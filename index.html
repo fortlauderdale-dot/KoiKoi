@@ -302,8 +302,12 @@ main .pile .card.mini .face{flex:none;width:calc(var(--pw) - 2px);height:calc(va
 }
 /* upright phone: captured cards in two rows of boxes, sized to fill the leftover height */
 @media (pointer:coarse) and (orientation:portrait) and (max-width:600px){
-body{--ph:clamp(35px,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 545px)/4),58px);--pw:calc(var(--ph)*.62)}
-body:has(#coach:not([hidden])){--ph:clamp(35px,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 590px)/4),58px)}
+body{--ph:clamp(35px,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 527px)/4),58px);--pw:calc(var(--ph)*.62)}
+body:has(#coach:not([hidden])){--ph:clamp(35px,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 572px)/4),58px)}
+/* messages float over the bottom of the table so no empty line sits under it */
+main #status{height:22px;min-height:22px;margin:-22px auto 0;width:max-content;max-width:100%;position:relative;z-index:6;line-height:22px}
+main #status:not(:empty){background:var(--felt2);border-radius:11px;padding:0 12px}
+main #status:has(button){height:42px;margin:-42px auto 0;line-height:normal}
 main .pile{grid-template-columns:repeat(24,minmax(0,1fr));gap:4px 2px}
 main .pile>div:nth-child(1){order:1;grid-column:span 16}main .pile>div:nth-child(4){order:2;grid-column:span 8}main .pile>div:nth-child(2){order:3;grid-column:span 11}main .pile>div:nth-child(3){order:4;grid-column:span 13}
 main .pile>div{display:flex;flex-direction:row;flex-wrap:wrap;align-content:flex-start;justify-content:space-between;align-items:baseline;min-width:0;padding:1px 5px 3px}
