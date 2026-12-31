@@ -259,8 +259,8 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 54px 4
 .zone{margin:0}
 #ohand{grid-area:ohand;height:36px;min-height:0;padding:0;margin:0 0 2px;justify-content:center;gap:3px}#ohand .card{--w:min(26px,calc((100vw - 530px)/8));width:var(--w);height:36px}
 #ocap{grid-area:ocap;align-self:start}#mcap{grid-area:mcap;align-self:end;margin-top:4px}
-main .pile{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
-main .pile>div:nth-child(1){order:1;grid-column:span 4}main .pile>div:nth-child(4){order:2;grid-column:span 2}main .pile>div:nth-child(2){order:3;grid-column:span 3}main .pile>div:nth-child(3){order:4;grid-column:span 3}
+main .pile{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:4px 2px}
+main .pile>div:nth-child(1){order:1;grid-column:span 16}main .pile>div:nth-child(4){order:2;grid-column:span 8}main .pile>div:nth-child(2){order:3;grid-column:span 11}main .pile>div:nth-child(3){order:4;grid-column:span 13}
 main .pile>div{display:flex;flex-direction:column;align-items:stretch;min-width:0;padding:2px 5px 3px;margin:0;overflow:hidden}
 main .pile h3{font-size:11px;line-height:13px;margin:0;text-align:left}main .pile .subline{position:static;font-size:8px;line-height:10px;height:10px;margin:0;white-space:nowrap;letter-spacing:-.2px;text-align:left}
 main #ocap>div>div,main #mcap>div>div{min-height:36px;height:36px;padding:0 0 0 8px;flex-wrap:nowrap;justify-content:flex-start}
@@ -283,6 +283,35 @@ main .pile .card{--w:21px;width:21px;height:34px}main .pile .card .face{width:19
 dialog{max-height:calc(100dvh - 10px);padding:10px 20px}dialog[open] .row:last-child{bottom:-10px;padding:6px 0}
 .ng .top{margin:-2px 0 2px}.ng .fan{height:38px;padding-top:2px}.ng .fan .face{width:22px;height:34px;margin:0 -2px}.ng h3{font-size:19px;margin:0}
 .ng p,.ng h4{margin:3px 0}.ng button:not(.x){padding-top:5px;padding-bottom:5px;min-height:0}.ng .row{margin-top:6px}
+}
+/* sideways: bigger captured cards, computer's hand in the top bar, buttons clear of the screen edge */
+@media (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+body{--ph:min(56px,calc((100dvh - env(safe-area-inset-bottom) - 156px)/4));--pw:calc(var(--ph)*.62)}
+header{padding:6px 8px 2px}header button{font-size:12px;padding:4px 9px;min-height:32px}
+header #ohand{flex:0 1 auto;min-width:0;height:24px;margin:0 0 0 4px;gap:2px;overflow:hidden}header #ohand .card{--w:11px;width:11px;height:18px;align-self:center;flex:0 1 11px}
+main{position:relative;grid-template-areas:". season table" ". season table" ". coach coach" ". status status" ". hand hand"}
+main>#ocap,main>#mcap{grid-area:auto;grid-column:1/2;grid-row:1/-1;position:absolute;left:0;right:0;margin:0}
+main>#ocap{top:0}main>#mcap{bottom:2px}
+main .pile>div{flex-direction:row;flex-wrap:wrap;align-content:flex-start;justify-content:space-between;align-items:baseline;padding:1px 4px 2px}
+main .pile h3{font-size:10.5px}main .pile .subline{font-size:7px;letter-spacing:-.3px}
+main #ocap .pile>div>div,main #ocap>div>div,main #mcap>div>div{flex:0 0 100%;min-width:0;height:var(--ph);min-height:var(--ph);padding:0}
+main #ocap>div>div>.card.mini,main #mcap>div>div>.card.mini{--w:var(--pw);width:auto;flex:0 1 var(--pw);min-width:0;height:var(--ph);margin:0;overflow:visible;align-items:flex-start}
+main #ocap>div>div>.card.mini:last-child,main #mcap>div>div>.card.mini:last-child{flex:0 0 var(--pw)}
+main .pile .card.mini .face{flex:none;width:calc(var(--pw) - 2px);height:calc(var(--ph) - 4px)}
+#coach.help{height:34px;min-height:34px}
+}
+/* upright phone: captured cards in two rows of boxes, sized to fill the leftover height */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:600px){
+body{--ph:clamp(35px,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 545px)/4),58px);--pw:calc(var(--ph)*.62)}
+body:has(#coach:not([hidden])){--ph:clamp(35px,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 590px)/4),58px)}
+main .pile{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+main .pile>div{display:flex;flex-direction:row;flex-wrap:wrap;align-content:flex-start;justify-content:space-between;align-items:baseline;min-width:0;padding:1px 5px 3px}
+main .pile h3{font-size:12px;line-height:15px;margin:0}
+main .pile .subline{position:static;font-size:9px;line-height:12px;height:12px;margin:0;letter-spacing:-.2px;white-space:nowrap}
+main #ocap>div>div,main #mcap>div>div{flex:0 0 100%;min-width:0;flex-wrap:nowrap;justify-content:flex-start;height:var(--ph);min-height:var(--ph);padding:0}
+main #ocap>div>div>.card.mini,main #mcap>div>div>.card.mini{--w:var(--pw);width:auto;flex:0 1 var(--pw);min-width:0;height:var(--ph);margin:0;overflow:visible;align-items:flex-start}
+main #ocap>div>div>.card.mini:last-child,main #mcap>div>div>.card.mini:last-child{flex:0 0 var(--pw)}
+main .pile .card.mini .face{flex:none;width:calc(var(--pw) - 2px);height:calc(var(--ph) - 4px)}
 }
 </style></head><body>
 <header><b id="round"></b><span id="score"></span><span id="season" hidden></span><span class="sp"></span>
@@ -1143,4 +1172,4 @@ function switchMode(learn){
 $("bLearn").onclick=()=>{if(G.learn)return switchMode(false);help=!help;try{localStorage.setItem(HK,help?"on":"off")}catch(e){}render()};
 function boot(){let m;try{m=localStorage.getItem(MK)}catch(e){}switchMode(m==="learn")}
 boot();
-</script><script>{const q=matchMedia("(pointer:coarse) and (orientation:landscape) and (max-height:500px)"),put=()=>{const s=document.getElementById("season"),m=document.querySelector("main"),h=document.querySelector("header");if(q.matches)m.prepend(s);else h.insertBefore(s,h.querySelector(".sp"))};q.addEventListener("change",put);put()}</script></body></html>
+</script><script>{const q=matchMedia("(pointer:coarse) and (orientation:landscape) and (max-height:500px)"),put=()=>{const s=document.getElementById("season"),o=document.getElementById("ohand"),m=document.querySelector("main"),h=document.querySelector("header"),sp=h.querySelector(".sp");if(q.matches){m.prepend(s);h.insertBefore(o,sp)}else{h.insertBefore(s,sp);m.prepend(o)}};q.addEventListener("change",put);put();addEventListener("orientationchange",()=>setTimeout(()=>scrollTo(0,0),300))}</script></body></html>
