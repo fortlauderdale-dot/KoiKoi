@@ -352,6 +352,20 @@ main .pile>div:nth-child(4)>.subline{position:absolute;right:4px;top:3px;margin:
 @media (pointer:coarse) and (orientation:portrait) and (max-width:600px){main .pile>div:nth-child(4)>.subline{font-size:7.5px;letter-spacing:-.3px}}
 @media (pointer:coarse) and (orientation:landscape) and (max-height:500px){main .pile>div:nth-child(4)>.subline{font-size:6.5px;letter-spacing:-.3px}}
 </style>
+<style>
+/* upright phone: tight word rows so the picture grows to fill the card's width */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:600px){
+/* picture keeps its shape; the space left over is split equally, words centred in each half */
+.card:not(.mini):not(#ohand *) .face{flex:none!important;width:calc(100% - 3px)!important;height:auto!important;aspect-ratio:50/84;align-self:center}
+.card:not(.mini):not(#ohand *) .m,.card:not(.mini):not(#ohand *) .t{flex:1 1 0!important;min-height:0;display:flex!important;align-items:center;justify-content:center;line-height:1!important;padding:0!important}
+.card:not(.mini):not(#ohand *) .face::after{box-shadow:0 0 0 .5px #2a2420}
+.card:not(.mini):not(#ohand *) .m{position:relative;top:1.1px;z-index:1}
+}
+/* captured cards: the card is exactly the picture, no coloured strips */
+.pile .card.mini{background:none!important;border:0!important;padding:0!important;overflow:visible;margin-right:2px!important}
+.pile .card.mini .face{flex:none!important;margin-top:2px!important;height:calc(100% - 4px)!important;width:auto!important;aspect-ratio:50/84}
+.pile .card.mini .face::after{box-shadow:0 0 0 1px #2a2420}
+</style>
 </head><body>
 <header><b id="round"></b><span id="score"></span><span id="season" hidden></span><span class="sp"></span>
 <button id="bSound" aria-label="Sound on">Sound</button><button id="bLearn">Learn</button><button id="bYaku">Points</button><button id="bLog" hidden>Log</button><button id="bCopy">Copy</button><button id="bNew">New game</button></header>
