@@ -49,9 +49,9 @@ main{max-width:1180px;margin:0 auto;padding:0 20px 24px}
 #coach button{padding:1px 8px;font-size:13px}
 .card.mid .no{display:none}
 .card.same{box-shadow:0 0 0 3px #ff4fc3,0 0 10px 3px #ff4fc3;z-index:2;transform:translateY(-3px)}
-.fresh{animation:fresh .5s ease-out 3;box-shadow:0 0 0 2px var(--gold)}
-@keyframes fresh{50%{transform:scale(1.25)}}
+.fresh{box-shadow:0 0 0 2px var(--gold)}
 .ghost{position:fixed;z-index:8;margin:0;pointer-events:none;transform-origin:top left}
+.fly .face{display:block;width:100%;height:100%}.fly .face::after{box-shadow:0 0 0 1px var(--edge,#2a2420)}
 .card.mine{box-shadow:0 0 0 4px #6fd3ff,0 0 18px 6px #6fd3ff}
 .card.red{box-shadow:0 0 0 4px #ff6b5e,0 0 18px 6px #ff6b5e}
 .badge{position:fixed;z-index:9;pointer-events:none;background:var(--gold);color:var(--line);font-weight:700;font-size:17px;padding:2px 12px;border-radius:20px;transform:translate(-50%,-100%);white-space:nowrap}
@@ -410,10 +410,11 @@ html[data-edge] .card:not(.mini){border-color:var(--edge)}
 .pg .pick2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pg .pick2 button{font-size:13px;border:2px solid #ffffff44;background:var(--felt)}
 .pg .pick2 button.on{border-color:var(--gold)}.pg .pick2 button:disabled{background:none;border:1px dashed #ffffff55;color:#c9d6cc}.pg .pick2 small{display:block;font-size:11px;opacity:.8}
 .ng .more{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px}.ng .more button{color:var(--line);border-color:#0004}
-/* home screen app, upright phone: the system blurs a strip at the very top, so nothing sits in it */
+/* home screen app, upright phone: the system can blur the very top, so the buttons sit a little lower */
 @media (display-mode:standalone) and (pointer:coarse) and (orientation:portrait) and (max-width:600px){
-body{padding-top:calc(env(safe-area-inset-top) + 40px);--ph:clamp(30px,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 564px)/4),58px)}
-body:has(#coach:not([hidden])){--ph:clamp(30px,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 620px)/4),58px)}
+body{padding-top:calc(env(safe-area-inset-top) + 24px);padding-bottom:min(env(safe-area-inset-bottom),14px)}
+main{padding-bottom:0}
+#field{min-height:calc(var(--fh)*2 + 5px)}
 #page{padding-top:calc(env(safe-area-inset-top) + 40px)}
 }
 </style>
@@ -649,13 +650,19 @@ async function move(p,id,pick,from){
  await pause(take.length?850:600);if(t!==token)return;
  tag.remove();
  if(take.length){
-  const spots=[rect(card),...nodes.map(rect)],boxes=$(p?"ocap":"mcap").children;
+  const art=n=>rect(n.querySelector(".face")),spots=[art(card),...nodes.map(art)],ids=[id,...take],box=$(p?"ocap":"mcap");
+  // lay the box out as it will be, with the new cards hidden, and measure where they go
+  const had=G.cap[p];G.cap[p]=[...had,...ids];piles(box,G.cap[p]);G.cap[p]=had;
+  const ends=ids.map(c=>[...box.querySelectorAll(".card.mini")].find(n=>n.title===label(c)));
   nodes.forEach(n=>n.style.visibility="hidden");card.remove();
-  [id,...take].forEach((c,i)=>{
-   const b=rect(boxes[["C","R","A","B"].indexOf(CARDS[c].t)].lastChild);
-   ghost(c,color,spots[i],{left:b.left+i*8,top:b.top,width:spots[i].width*.45},420);
+  ends.forEach(n=>{if(n)n.style.visibility="hidden"});
+  ids.map((c,i)=>[c,spots[i],ends[i]]).sort((a,b)=>(a[2]?art(a[2]).left:0)-(b[2]?art(b[2]).left:0)).forEach(([c,from,end])=>{
+   if(!end)return;
+   const to=art(end),g=document.createElement("div");g.className="ghost fly";g.innerHTML=face(CARDS[c]);
+   g.style.cssText=`left:${to.left}px;top:${to.top}px;width:${to.width}px;height:${to.height}px`;document.body.append(g);
+   if(!still())g.animate([{transform:`translate(${from.left-to.left}px,${from.top-to.top}px) scale(${from.width/to.width},${from.height/to.height})`},{transform:"none"}],{duration:380,easing:"cubic-bezier(.3,.75,.25,1)",fill:"both"});
   });
-  await pause(420);if(t!==token)return;
+  await pause(390);if(t!==token)return;
  }
  clearFx();
 }
@@ -1016,6 +1023,20 @@ function zoom(title,list){
  const z=$("zoom"),panel=document.createElement("div"),head=document.createElement("h3"),cards=document.createElement("div");
  head.textContent=title;list.forEach(i=>cards.append(el(i,"")));panel.append(head,cards);z.replaceChildren(panel);z.hidden=false;
 }
+// home screen app: captured cards fill the screen, and give up a little while Learn is on
+let fitted="";
+function fit(){
+ const up=matchMedia("(display-mode:standalone) and (pointer:coarse) and (orientation:portrait) and (max-width:600px)").matches,body=document.body;
+ if(!up){if(fitted){body.style.removeProperty("--ph");body.style.removeProperty("--pw");fitted=""}return}
+ const learn=!!(help||G.learn),key=`${innerHeight} ${learn}`;
+ if(fitted===key||!G.hand[0].length)return;
+ const set=h=>{body.style.setProperty("--ph",h+"px");body.style.setProperty("--pw",h*.62+"px")};
+ set(50);
+ const note=$("coach"),used=$("mcap").getBoundingClientRect().bottom+scrollY-(note&&note.offsetHeight?note.offsetHeight+6:0)+(learn?46:0);
+ const floor=innerHeight-Math.min(parseFloat(getComputedStyle(body).paddingBottom)||0,14);
+ set(Math.max(30,Math.min(66,Math.floor(50+(floor-used-2)/4))));
+ fitted=key;
+}
 function render(){
  $("round").textContent=G.learn?`Practice ${G.round} of 3  ·  ${["Matching","Koi Koi","Full rules"][G.round-1]}`:`Round ${G.round} of ${rounds()}`;
  $("bLearn").textContent=G.learn?"Exit practice":"Learn";$("bLearn").className=help||G.learn?"":"off";$("bLearn").setAttribute?.("aria-label",G.learn?"Exit practice":help?"Learn on":"Learn off");
@@ -1042,6 +1063,7 @@ function render(){
  $("field").parentNode?.classList.toggle("cpu",G.turn===1&&!G.over);
  $("field").parentNode?.classList.toggle("you",G.turn===0&&!G.over);
  if(tip!==null)$("hand").children[G.hand[0].indexOf(tip)]?.classList.add("tip");
+ fit();
 }
 // why a move is worth making, as a short label
 function reason(id,got){
