@@ -1133,7 +1133,7 @@ let hint=false,tip=null;
 const HK="koikoi-help";let help=false;try{help=localStorage.getItem(HK)==="on"}catch(e){}
 function advice(){
  const stopNow=takesPoints(0,2,total(G.cap[0]),true);
- return `<p><b>Suggestion:</b> ${stopNow?"Stop":"Koi Koi"}. ${stopNow?"Playing on looks likely to get you less than you have now.":"Playing on looks likely to get you more than you have now."}</p>`;
+ return `<p><b>Suggestion:</b> ${stopNow?"Stop":"Koi Koi"}. ${stopNow?(near(1)?"The computer is close to scoring, so keep what you have.":"Playing on looks likely to get you less than you have now."):"Playing on looks likely to get you more than you have now."}</p>`;
 }
 // the line above the coach already says what to click, so this gives only the reason
 const upper=t=>t?t[0].toUpperCase()+t.slice(1):"";
@@ -1149,6 +1149,36 @@ function explain(id){
  if(G.hand[0].some(c=>matches(c).length))return "Another card can match";
  const best=advancedMove(0).id;
  return best===id?"Least to lose":`Better to give up ${label(best)}`;
+}
+// a score nobody else can take away: every other card of that month is in sight
+function sure(id){
+ const m=matches(id);
+ if(stage()<3||!m.length)return false;
+ const seen=new Set([...G.hand[0],...G.field,...G.cap[0],...G.cap[1]]);
+ if(CARDS.some(c=>c.m===CARDS[id].m&&!seen.has(c.id)))return false;
+ return total([...G.cap[0],id,...(m.length===2?[bestOf(m)]:m)])>total(G.cap[0]);
+}
+// why it is time to use it, or nothing while it is worth saving
+function goNow(id){
+ const m=matches(id),after=total([...G.cap[0],id,...(m.length===2?[bestOf(m)]:m)]);
+ if(G.koi?.[1])return "The computer called Koi Koi, so score before it does.";
+ if(near(1))return "The computer is close to scoring.";
+ if(G.hand[0].length<=2)return "You're running low on cards.";
+ if(after>=7)return "7 or more doubles, so it's worth ending on.";
+ return "";
+}
+const SAVE="Nobody else can take it. Use it to end the round when you need to.";
+// the suggestion, thinking about when to use a guaranteed score
+function tipMove(b){
+ const held=G.hand[0].find(sure);
+ if(held===undefined)return b;
+ const m=matches(held),take={id:held,pick:m.length===2?bestOf(m):null},why=goNow(held);
+ if(why)return {...take,go:why};
+ const other=(b.all||[]).filter(x=>!sure(x.id)).sort((x,y)=>y.s-x.s)[0]||(!sure(b.id)?b:null);
+ if(other)return {...other,hold:held};
+ const id=G.hand[0].find(x=>!sure(x));
+ if(id===undefined)return take;
+ const n=matches(id);return {id,pick:n.length===2?bestOf(n):null,hold:held};
 }
 // card first, then why
 function tipLine(id,x){
@@ -1201,7 +1231,9 @@ function guide(box){
  let text=[];
  if(choose){const x=bestOf(matches(G.pending)),w=point(G.pending,[x]),why=(!w||w.startsWith("toward"))&&CARDS[x].t==="B"&&CARDS[x].name!=="Rain man"?"gets a Bright":w;text=[`Take ${label(x)}${why?` · ${why}`:""}`]}
  else if(!busy&&G.turn===0&&G.hand[0].length){
-  const b=advancedMove(0);tip=b.id;text=lines(b);
+  const b=tipMove(advancedMove(0));tip=b.id;text=lines(b);
+  if(b.go&&(sel===null||sel===b.id))text=[text[0],`Go out now. ${b.go}`];
+  else if(b.hold!==undefined&&(sel===null||sel===b.hold))text=[text[0],`Save ${label(b.hold)}. ${SAVE}`];
  }
  box.replaceChildren(...(text.length?text:[""]).map(t=>{const p=document.createElement("p");p.textContent=t;return p}));
 }
@@ -1211,11 +1243,11 @@ function coach(){
  let text="",ask=false;
  if(choose)text=explain(G.pending);
  else if(busy||G.turn!==0)text="Computer's turn.";
- else if(sel!==null)text=explain(sel);
+ else if(sel!==null)text=sure(sel)?(goNow(sel)?`Go out now. ${goNow(sel)}`:`Save this one. ${SAVE}`):explain(sel);
  else if(stage()===3&&!hint){text="Your turn. Blue cards match the table. ";ask=true}
  else{
-  const b=bestMove(0);tip=b.id;
-  text=tipLine(b.id,b.pick);
+  const b=tipMove(bestMove(0));tip=b.id;
+  text=tipLine(b.id,b.pick)+(b.go?` · Go out now. ${b.go}`:b.hold!==undefined?` · Save ${label(b.hold)}, nobody else can take it`:"");
  }
  const p=document.createElement("p"),g=document.createElement("small"),close=goals();
  p.textContent=text;
@@ -1506,6 +1538,7 @@ const UPDATES=[["Week of December 28",[
  "New card art for all 12 months",
  "Pink glow on matching table cards and a clearer Learn highlight",
  "Captured cards fill the screen and land smoothly",
+ "Smarter tips that tell you when to save a sure score",
  "Learn mode, difficulty levels and 3 to 12 round games",
  "Music, sounds and a phone layout"]]];
 function updatesPage(){
