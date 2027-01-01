@@ -1293,28 +1293,28 @@ const BACKS=[["red","Red",null,"repeating-linear-gradient(45deg,#8d241d 0 6px,#a
  ["waves","Waves",["Ribbons",40],"radial-gradient(circle at 50% 100%,#0000 0 5px,#cfe6ff 5px 6px,#0000 6px 9px,#cfe6ff 9px 10px,#0000 10px) 0 0/20px 11px,#174a7c"],
  ["checks","Checks",["Junk",60],"conic-gradient(#222 25%,#c9a45c 0 50%,#222 0 75%,#c9a45c 0) 0 0/12px 12px"],
  ["sunburst","Sunburst",["Flower viewing",25],"repeating-conic-gradient(from 0deg at 50% 50%,#b3364f 0 10deg,#f3c9b0 10deg 20deg)"]];
-const TABLES=[["green","Green",null,"#1f4d3f","#183c31"],["blue","Blue",null,"#1f3f5f","#172f48"],["plum","Plum",null,"#4a2a52","#37203d"],["night","Night",null,"#1b1f3b","#11142a"],
- ["crimson","Crimson",null,"#5a1f24","#40151a"],
- ["ocean","Ocean",null,"#12505a","#0c3940"],
- ["sakura","Sakura",null,"#6b2f4a","#4e2036"],
- ["slate","Slate",null,"#3a4450","#2a323b"],
- ["indigo","Indigo",null,"#2c2a6b","#1f1d4f"],
- ["walnut","Walnut",null,"#4d3423","#382518"],
- ["bamboo","Bamboo",null,"#47561f","#333f15"],
- ["midnight","Midnight",null,"#101c3d","#0a132b"],
- ["ember","Ember",null,"#6e3415","#50240d"],
- ["charcoal","Charcoal",null,"#2b2b2e","#1c1c1f"],
- ["wine","Wine",null,"#45102f","#310b21"],
- ["black-and-gold","Black and gold",null,"#1d1a12","#0f0d08"],
- ["dots","Dots",null,"#1f4d3f","#183c31","radial-gradient(#ffffff16 2px,#0000 3px) 0 0/16px 16px"],
- ["tatami","Tatami",null,"#6f6a3a","#514d29","repeating-linear-gradient(0deg,#0000 0 3px,#0000001f 3px 4px),repeating-linear-gradient(90deg,#0000 0 30px,#ffffff12 30px 32px)"],
- ["sea","Sea waves",null,"#1d4468","#15334f","radial-gradient(circle at 50% 100%,#0000 0 9px,#ffffff14 9px 11px,#0000 11px) 0 0/32px 18px"]];
+const TABLES=[["green","Green",null,"#1f4d3f","#183c31"],["blue","Blue",["Junk",1],"#1f3f5f","#172f48"],["plum","Plum",["Junk",3],"#4a2a52","#37203d"],["night","Night",["Three brights",2],"#1b1f3b","#11142a"],
+ ["crimson","Crimson",["Boar, deer, butterflies",2],"#5a1f24","#40151a"],
+ ["ocean","Ocean",["Moon viewing",2],"#12505a","#0c3940"],
+ ["sakura","Sakura",["Flower viewing",2],"#6b2f4a","#4e2036"],
+ ["slate","Slate",["Poetry Ribbons",2],"#3a4450","#2a323b"],
+ ["indigo","Indigo",["Purple Ribbons",2],"#2c2a6b","#1f1d4f"],
+ ["walnut","Walnut",["Variety",3],"#4d3423","#382518"],
+ ["bamboo","Bamboo",["Ribbons",3],"#47561f","#333f15"],
+ ["midnight","Midnight",["Moon viewing",4],"#101c3d","#0a132b"],
+ ["ember","Ember",["Flower viewing",4],"#6e3415","#50240d"],
+ ["charcoal","Charcoal",["Poetry Ribbons",4],"#2b2b2e","#1c1c1f"],
+ ["wine","Wine",["Four brights",1],"#45102f","#310b21"],
+ ["black-and-gold","Black and gold",["Four brights",2],"#1d1a12","#0f0d08"],
+ ["dots","Dots",["Junk",6],"#1f4d3f","#183c31","radial-gradient(#ffffff16 2px,#0000 3px) 0 0/16px 16px"],
+ ["tatami","Tatami",["Variety",6],"#6f6a3a","#514d29","repeating-linear-gradient(0deg,#0000 0 3px,#0000001f 3px 4px),repeating-linear-gradient(90deg,#0000 0 30px,#ffffff12 30px 32px)"],
+ ["sea","Sea waves",["Ribbons",6],"#1d4468","#15334f","radial-gradient(circle at 50% 100%,#0000 0 9px,#ffffff14 9px 11px,#0000 11px) 0 0/32px 18px"]];
 const NEED=[3,3,5,5,5]; // wins against each opponent before the prize is yours
 const owned=i=>i===null||(Array.isArray(i)?(store(STA,{}).sets?.[i[0]]?.n||0)>=i[1]:ladder().w[i]>=NEED[i]);
 const chosen=(list,id)=>list.find(x=>x[0]===id&&owned(x[2]))||list[0];
 // [id, name, how it is earned, value]
 const EDGES=[["black","Black",null,""],["red","Red",["Poetry Ribbons",10],"#c8372d"],["silver","Silver",["Moon viewing",10],"#c9d1da"],["jade","Jade",["Boar, deer, butterflies",20],"#2f9e77"],["gold","Gold",["Four brights",15],"#f2c14e"]];
-const WINS=[["petals","Petals",null],["confetti","Confetti",["Variety",30]],["coins","Gold coins",1],["lanterns","Lanterns",["Moon viewing",20]],["flash","Gold flash",["Three brights",20]],["fireworks","Fireworks",3]];
+const WINS=[["none","None",null],["petals","Petals",["Junk",5]],["confetti","Confetti",["Variety",30]],["coins","Gold coins",1],["lanterns","Lanterns",["Moon viewing",20]],["flash","Gold flash",["Three brights",20]],["fireworks","Fireworks",3]];
 const BUBBLES=[["classic","Classic",null],["comic","Comic burst",["Poetry Ribbons",20]],["ink","Ink",["Ribbons",25]],["blossom","Blossom",["Flower viewing",15]],["neon","Neon",["Boar, deer, butterflies",15]],["gold","Gold",["Junk",40]]];
 const TITLES=[["","None",null],["junk","Junk Collector",["Junk",75]],["poet","Poet",["Poetry Ribbons",25]],["moon","Moon Watcher",["Moon viewing",25]],["boar","Boar Tamer",["Boar, deer, butterflies",25]],["bright","Bright Hunter",["Three brights",25]],["oyabun","Oyabun Slayer",4]];
 // each set has its own effect, played when you make it
