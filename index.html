@@ -403,6 +403,8 @@ main .pile>div:nth-child(4)>.subline{position:absolute;right:4px;top:3px;margin:
 .pg .stats .lv{display:flex;align-items:center;gap:8px}.pg .stats .lv>b{width:94px;flex:none;font-size:14px}.pg .stats .lv .three{flex:1;margin:0}
 .pg .foes{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pg .foes .box:last-child:nth-child(odd){grid-column:span 2}.pg .foes .box:last-child:nth-child(odd) .three{justify-content:space-around}
 .pg .cols{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}.pg .cols .ln{font-size:12px;padding:3px 0;gap:6px}.pg .cols .ln span{text-transform:capitalize}
+.pg .days{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pg .days .big{font-size:30px;font-weight:700;line-height:38px}
+.pg .ln.hist{border:0;padding-bottom:0;margin-top:4px}
 .pg .pills{display:flex;gap:8px}.pg .pills button{flex:1;font-size:13px;padding:6px 2px}.pg .pills button.go{color:var(--line)}
 .pg .three{display:flex;justify-content:space-between;margin-top:6px}.pg .three span{font-size:12px;color:#c9d6cc}.pg .three b{display:block;font-size:24px;color:var(--ink)}
 .pg .ln{display:flex;justify-content:space-between;font-size:14px;padding:5px 0;border-bottom:1px solid #ffffff22}
@@ -480,7 +482,9 @@ const total=c=>yaku(c).reduce((s,y)=>s+y[1],0);
 const face=c=>`<span class="face" style="--p:${((c.id%8)*56+3)/398*100}% ${(Math.floor(c.id/8)*90+3)/456*100}%"></span>`;
 const KEY="koikoi6-v1";let G,busy=false,sel=null,choose=null;
 const slot=learn=>learn?KEY+"-learn":KEY,MK="koikoi-mode",SEEN="koikoi-intro";
-const save=()=>{try{localStorage.setItem(G.daily?"koikoi6-today":slot(G.learn),JSON.stringify(G))}catch(e){}};
+// there is one daily challenge per game length. The 3 round one keeps its old names so history carries over
+const DAILIES=[3,6,9,12],runKey=n=>"koikoi6-today"+(n===3?"":"-"+n),dayKey=(t,n)=>n===3?t:`${t}|${n}`,DLEN="koikoi-dailylen";
+const save=()=>{try{localStorage.setItem(G.daily?runKey(G.total):slot(G.learn),JSON.stringify(G))}catch(e){}};
 const stage=()=>G.learn?G.round:3; // practice 1: matching, 2: Koi Koi, 3: full rules
 const log=s=>{G.log.push(`R${G.round}: ${s}`)};
 const who=p=>p===0?"You":foe()?.name||"Computer";
@@ -522,7 +526,7 @@ function chooseGame(){
 }
 function newGame(total=6,learn=false,extra={}){clearFx();copied=null;try{localStorage.removeItem(CK);if(!extra.daily)localStorage.setItem(MK,learn?"learn":"")}catch(e){}G={round:1,total,learn,level,scores:[0,0],dealer:0,log:[],results:[],...extra};deal()}
 function deal(){
- const rnd=G.daily?seeded(`${G.daily}-${G.round}`):Math.random;
+ const rnd=G.daily?seeded(`${G.daily}${G.total===3?"":"x"+G.total}-${G.round}`):Math.random;
  let d;do{d=[...Array(48).keys()];for(let i=47;i;i--){const j=rnd()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
   var h=[d.splice(0,8),d.splice(0,8)],f=d.splice(0,8);
  }while([f,h[0],h[1]].some(z=>MONTHS.some((_,m)=>z.filter(i=>CARDS[i].m===m).length===4)));
@@ -1366,7 +1370,7 @@ const OPP=[
  {name:"Yumi",title:"Yumi the Blocker",about:"Takes the cards you need",reward:"Fireworks win effect",level:1,flip:.2,move:()=>advancedMove(1),stops:pts=>takesPoints(1,1,pts)},
  {name:"The Oyabun",title:"Boss: The Oyabun",about:"Plays every card to win",reward:"Gold card back and you pick the song",level:2,flip:0,move:()=>searchMove(1),stops:pts=>takesPoints(1,2,pts)}];
 const foe=()=>G&&G.opp!=null?OPP[G.opp]:null;
-const LAD="koikoi-ladder",DAY="koikoi-daily",STA="koikoi-stats",PICK="koikoi-picks",DK="koikoi6-today";
+const LAD="koikoi-ladder",DAY="koikoi-daily",STA="koikoi-stats",PICK="koikoi-picks";
 const ladder=()=>{const l=store(LAD,{});l.w??=[0,0,0,0,0];l.l??=[0,0,0,0,0];l.big??=[0,0,0,0,0];return l};
 const picks=()=>store(PICK,{});
 const BACKS=[["red","Red",null,"repeating-linear-gradient(45deg,#8d241d 0 6px,#a32d24 6px 12px)"],["blue","Blue",0,"radial-gradient(circle,#9cc3ff 2px,#0000 3px) 0 0/12px 12px,#1d3f73"],["green","Green",2,"repeating-linear-gradient(-45deg,#14503a 0 5px,#1f7053 5px 10px)"],["gold","Gold",4,"repeating-conic-gradient(#f2c14e 0 25%,#b8862a 0 50%) 0 0/14px 14px"],
@@ -1473,7 +1477,7 @@ function tally(list){
 }
 // records a finished match
 function finished(d){
- if(G.daily){const h=store(DAY,{});h[G.daily]={d,you:G.scores[0],cpu:G.scores[1],sets:G.made||[]};keep(DAY,h);return}
+ if(G.daily){const h=store(DAY,{});h[dayKey(G.daily,G.total)]={d,you:G.scores[0],cpu:G.scores[1],sets:G.made||[]};keep(DAY,h);return}
  if(G.opp!=null){const l=ladder();if(d>0){l.w[G.opp]++;l.big[G.opp]=Math.max(l.big[G.opp],d)}else if(d<0)l.l[G.opp]++;keep(LAD,l);return}
  const st=store(STA,{});st.m??={};const k=`${G.level??1}-${rounds()}`,x=st.m[k]??={n:0,sum:0,high:d};
  x.n++;x.sum+=d;x.high=Math.max(x.high,d);keep(STA,st);
@@ -1486,7 +1490,7 @@ function openPage(show){
 function closePage(){
  page().hidden=true;
  if(G.over&&G.round===rounds()&&!G.learn){if(G.daily)load(false);return chooseGame()}
- if(G.daily){G=store(DK,G);resumeGame()}else load(G.learn);
+ if(G.daily){G=store(runKey(G.total),G);resumeGame()}else load(G.learn);
 }
 function draw(html,back){
  page().innerHTML=`<div class="pg">${back?`<button class="bk" data-go="${back}">Back</button>`:""}${html}</div>`;
@@ -1519,20 +1523,23 @@ function collectionPage(){
   (colTab==="goals"?`<div class="dimt">${cleared} of ${total} goals cleared</div><div class="two">${cells}</div>`:rewards),colBack);
  const pickBox=$("songPick");if(pickBox)pickBox.onchange=()=>{keep(PICK,{...picks(),song:pickBox.value})};
 }
+const doneOn=(h,t)=>DAILIES.filter(n=>h[dayKey(t,n)]);
+const longDay=t=>new Date(t+"T12:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
 function dailyPage(){
- const h=store(DAY,{}),t=today(),run=store(DK,null),done=h[t],open=run&&run.daily===t;
- const shown=done?["Today",done]:h[today(-1)]?["Yesterday",h[today(-1)]]:null;
- let streak=0;for(let i=h[t]?0:-1;h[today(i)];i--)streak++;
- const all=Object.values(h),best=all.length?Math.max(...all.map(x=>x.d)):null;
- draw(`<h1>Daily challenge</h1><div class="dimt">${new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})}. 3 rounds.</div>
-  <div class="box"><button class="go" data-daily="1"${done?" disabled":""}>${done?"Done for today":open?"Continue today's challenge":"Play today's challenge"}</button></div>
-  ${shown?`<div class="box"><div class="dimt">${shown[0]}</div><b style="font-size:34px">${signed(shown[1].d)}</b><div class="dimt">${shown[1].sets.join(", ")||"No sets"}</div><button data-copy="${done?t:today(-1)}">Copy result to send Haley</button></div>`:""}
-  <div class="box"><div class="three"><span>Days in a row<b>${streak}</b></span><span>Best score<b>${best===null?"-":signed(best)}</b></span></div></div>
+ const h=store(DAY,{}),t=today(),y=today(-1),shown=doneOn(h,t).length?t:doneOn(h,y).length?y:null;
+ let streak=0;for(let i=doneOn(h,t).length?0:-1;doneOn(h,today(i)).length;i--)streak++;
+ const cells=DAILIES.map(n=>{const r=h[dayKey(t,n)],run=store(runKey(n),null),open=run&&run.daily===t;
+  const past=Object.keys(h).filter(k=>+(k.split("|")[1]||3)===n).map(k=>h[k].d),best=past.length?`<div class="dimt">Best ${signed(Math.max(...past))}</div>`:"";
+  return `<div class="box"><b>${n} Rounds</b>${r?`<div class="big">${signed(r.d)}</div><div class="dimt">${r.sets.join(", ")||"No sets"}</div>`:`<button class="go" data-daily="${n}">${open?"Continue":"Play"}</button>`}${best}</div>`}).join("");
+ draw(`<h1>Daily challenge</h1><div class="dimt">${new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})}</div>
+  <div class="days">${cells}</div>
+  ${shown?`<button data-copy="${shown}">Copy ${shown===t?"today's":"yesterday's"} results to send Haley</button>`:""}
+  <div class="box"><div class="three"><span>Days In A Row<b>${streak}</b></span></div></div>
   <button data-go="history">History</button>`,"ladder");
 }
 function historyPage(){
- const h=store(DAY,{}),days=Object.keys(h).sort().reverse();
- draw(`<h1>History</h1>`+(days.map(k=>{const r=h[k];return `<div class="box"><div class="three"><span>${new Date(k+"T12:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})}<b>${signed(r.d)}</b></span>${r.you!=null?`<span>You ${r.you}, computer ${r.cpu}</span>`:""}</div><div class="dimt">${r.sets.join(", ")||"No sets"}</div></div>`}).join("")||`<div class="dimt">No finished challenges yet</div>`),"daily");
+ const h=store(DAY,{}),days=[...new Set(Object.keys(h).map(k=>k.split("|")[0]))].sort().reverse();
+ draw(`<h1>History</h1>`+(days.map(t=>`<div class="box"><b>${longDay(t)}</b>${doneOn(h,t).map(n=>{const r=h[dayKey(t,n)];return `<div class="ln hist"><span>${n} Rounds${r.you!=null?` · You ${r.you}, computer ${r.cpu}`:""}</span><b>${signed(r.d)}</b></div><div class="dimt">${r.sets.join(", ")||"No sets"}</div>`}).join("")}</div>`).join("")||`<div class="dimt">No finished challenges yet</div>`),"daily");
 }
 let statLen=6;
 function statsPage(){
@@ -1555,6 +1562,7 @@ const UPDATES=[["Week of December 28",[
  "Captured cards fill the screen and land smoothly",
  "Smarter tips that tell you when to save a sure score",
  "Fixed getting stuck after looking at the board",
+ "Daily challenges for 3, 6, 9 and 12 rounds",
  "Stats fit on one screen, and Collection counts toward the next prize",
  "New Paulownia art so it no longer looks like Wisteria",
  "Season dots sit below the card, and Poetry and Purple stay in the same spot",
@@ -1565,17 +1573,17 @@ function updatesPage(){
 }
 const PAGES={updates:updatesPage,history:historyPage,ladder:ladderPage,collection:collectionPage,daily:dailyPage,stats:statsPage,close:closePage};
 function playLadder(i){page().hidden=true;token++;newGame(6,false,{opp:i,level:OPP[i].level})}
-function playDaily(){
- page().hidden=true;const run=store(DK,null);
- try{localStorage.setItem(MK,"daily")}catch(e){}
+function playDaily(n){
+ page().hidden=true;const run=store(runKey(n),null);
+ try{localStorage.setItem(MK,"daily");localStorage.setItem(DLEN,n)}catch(e){}
  if(run&&run.daily===today()){G=run;return resumeGame()}
- token++;newGame(3,false,{daily:today(),level:1});
+ token++;newGame(n,false,{daily:today(),level:1});
 }
 page().addEventListener?.("click",async e=>{
  const b=e.target.closest("button");if(!b||b.disabled)return;const d=b.dataset;
  if(d.go){if(d.go==="collection")colBack="ladder";return PAGES[d.go]()}
  if(d.play!=null)return playLadder(+d.play);
- if(d.daily)return playDaily();
+ if(d.daily)return playDaily(+d.daily);
  if(d.len){statLen=+d.len;return statsPage()}
  if(d.tab){colTab=d.tab;return collectionPage()}
  if(d.fx){const off={...picks().off};off[d.fx]=!off[d.fx];keep(PICK,{...picks(),off});if(!off[d.fx])play(d.fx,d.fx);return redraw()}
@@ -1583,11 +1591,11 @@ page().addEventListener?.("click",async e=>{
   if(k==="win")play(v,"");
   if(k==="bubble"){const n=document.createElement("div");n.className="shout b-"+v;n.textContent="Koi Koi!";document.body.append(n);setTimeout(()=>n.remove(),1200)}
   return redraw()}
- if(d.copy){const r=store(DAY,{})[d.copy],text=`Koi Koi daily challenge ${dayName(d.copy)}: ${signed(r.d)} (${r.sets.join(", ")||"no sets"})${title()?`, ${title()}`:""}`;
+ if(d.copy){const h=store(DAY,{}),text=`Koi Koi daily challenge ${dayName(d.copy)}\n`+doneOn(h,d.copy).map(n=>{const r=h[dayKey(d.copy,n)];return `${n} rounds: ${signed(r.d)} (${r.sets.join(", ")||"no sets"})`}).join("\n")+(title()?`\n${title()}`:"");
   try{await navigator.clipboard.writeText(text);b.textContent="Copied"}catch(x){b.textContent=text}}
 });
 look();
-function boot(){let m;try{m=localStorage.getItem(MK)}catch(e){}if(m==="daily"){const run=store(DK,null);if(run&&!(run.over&&run.round===run.total)){G=run;return resumeGame()}m=""}switchMode(m==="learn")}
+function boot(){let m;try{m=localStorage.getItem(MK)}catch(e){}if(m==="daily"){const run=store(runKey(store(DLEN,3)),null);if(run&&!(run.over&&run.round===run.total)){G=run;return resumeGame()}m=""}switchMode(m==="learn")}
 boot();
 </script><script>{const side=matchMedia("(pointer:coarse) and (orientation:landscape) and (max-height:500px)"),up=matchMedia("(pointer:coarse) and (orientation:portrait) and (max-width:600px)"),$=i=>document.getElementById(i),
 put=()=>{const s=$("season"),o=$("ohand"),m=document.querySelector("main"),h=document.querySelector("header"),t=document.querySelector(".table"),sp=h.querySelector(".sp");
