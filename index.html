@@ -404,6 +404,7 @@ main .pile>div:nth-child(4)>.subline{position:absolute;right:4px;top:3px;margin:
 .pg .foes{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pg .foes .box:last-child:nth-child(odd){grid-column:span 2}.pg .foes .box:last-child:nth-child(odd) .three{justify-content:space-around}
 .pg .cols{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}.pg .cols .ln{font-size:12px;padding:3px 0;gap:6px}.pg .cols .ln span{text-transform:capitalize}
 .pg .days{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pg .days .big{font-size:30px;font-weight:700;line-height:38px}
+.pg .news h3{margin:14px 0 4px;font-size:16px;text-align:left}.pg .news ul{margin:0;padding-left:20px;text-align:left}.pg .news li{margin:4px 0;line-height:1.35}.pg .news li>b{display:block;margin-top:6px}
 .pg .ln.hist{border:0;padding-bottom:0;margin-top:4px}
 .pg .pills{display:flex;gap:8px}.pg .pills button{flex:1;font-size:13px;padding:6px 2px}.pg .pills button.go{color:var(--line)}
 .pg .three{display:flex;justify-content:space-between;margin-top:6px}.pg .three span{font-size:12px;color:#c9d6cc}.pg .three b{display:block;font-size:24px;color:var(--ink)}
@@ -1556,25 +1557,41 @@ function statsPage(){
 }
 // keeps your place when a pick changes
 const redraw=()=>{const y=page().scrollTop;collectionPage();page().scrollTop=y};
-// newest week first. Add a line here with every change players can see
+// newest week first. Add a line under its category with every change players can see.
+// An entry is a line of text, or [heading, entries] for a group inside a group
 const UPDATES=[["Week of December 28",[
- "Opponent ladder, Daily challenge with history, and Stats",
- "Collection with goals and prizes to win",
- "Win and set effects, Koi Koi bubbles, titles, card backs, borders and tables",
- "A screen that shows what the computer scored before you see its call",
- "New card art for all 12 months",
- "Pink glow on matching table cards and a clearer Learn highlight",
- "Captured cards fill the screen and land smoothly",
- "Smarter tips that tell you when to save a sure score",
- "Fixed getting stuck after looking at the board",
- "Daily challenges for 3, 6, 9 and 12 rounds","Cards you win line up in the same order every time","Your hand sorts by month, then Junk, Ribbon, Variety, Bright",
- "Stats fit on one screen, and Collection counts toward the next prize",
- "New Paulownia art so it no longer looks like Wisteria",
- "Season dots sit below the card, and Poetry and Purple stay in the same spot",
- "Learn mode, difficulty levels and 3 to 12 round games",
- "Music, sounds and a phone layout"]]];
+ ["Visual",[
+  ["Cards",[
+   "New art for all 12 months",
+   "Paulownia redrawn so it no longer looks like Wisteria",
+   "Pink glow on matching table cards",
+   "Your hand sorts by month, then Junk, Ribbon, Variety, Bright",
+   "Cards you win line up in the same order every time",
+   "Captured cards fill the screen and land smoothly"]],
+  ["Screen",[
+   "Season dots sit below the card",
+   "Poetry and Purple stay in the same spot",
+   "Clearer Learn highlight",
+   "A better phone layout"]]]],
+ ["Gameplay",[
+  "Learn mode, difficulty levels and 3 to 12 round games",
+  "Smarter tips that tell you when to save a sure score",
+  "A screen that shows what the computer scored before you see its call",
+  "Music and sounds"]],
+ ["Challenges and goals",[
+  "Opponent ladder",
+  "Daily challenges for 3, 6, 9 and 12 rounds, with history",
+  "Collection goals that count toward the next prize"]],
+ ["Rewards",[
+  "Win and set effects",
+  "Koi Koi bubbles, titles, card backs, borders and tables"]],
+ ["Stats",[
+  "Stats page that fits on one screen"]],
+ ["Fixes",[
+  "No more getting stuck after looking at the board"]]]]];
+const bullets=list=>`<ul>${list.map(x=>typeof x==="string"?`<li>${x}</li>`:`<li><b>${x[0]}</b>${bullets(x[1])}</li>`).join("")}</ul>`;
 function updatesPage(){
- draw(`<h1>Updates</h1>`+UPDATES.map(([week,list])=>`<h2>${week}</h2><div class="box">${list.map(x=>`<div class="ln">${x}</div>`).join("")}</div>`).join(""),"close");
+ draw(`<h1>Updates</h1>`+UPDATES.map(([week,groups])=>`<h2>${week}</h2><div class="news">${groups.map(([name,list])=>`<h3>${name}</h3>${bullets(list)}`).join("")}</div>`).join(""),"close");
 }
 const PAGES={updates:updatesPage,history:historyPage,ladder:ladderPage,collection:collectionPage,daily:dailyPage,stats:statsPage,close:closePage};
 function playLadder(i){page().hidden=true;token++;newGame(6,false,{opp:i,level:OPP[i].level})}
