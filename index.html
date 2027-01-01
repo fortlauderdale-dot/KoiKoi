@@ -1291,7 +1291,7 @@ const BACKS=[["red","Red",null,"repeating-linear-gradient(45deg,#8d241d 0 6px,#a
  ["forest","Forest",["Boar, deer, butterflies",50],"repeating-radial-gradient(circle at 50% 100%,#2f4a1c 0 6px,#5c7a2e 6px 12px)"],
  ["moon","Moon",["Four brights",20],"radial-gradient(circle at 50% 32%,#fbf3cf 0 15px,#0000 16px),#141a3a"],
  ["waves","Waves",["Ribbons",40],"radial-gradient(circle at 50% 100%,#0000 0 5px,#cfe6ff 5px 6px,#0000 6px 9px,#cfe6ff 9px 10px,#0000 10px) 0 0/20px 11px,#174a7c"],
- ["checks","Checks",["Junk",60],"conic-gradient(#222 25%,#c9a45c 0 50%,#222 0 75%,#c9a45c 0) 0 0/12px 12px"],
+ ["checks","Checks",["Boar, deer, butterflies",6],"conic-gradient(#222 25%,#c9a45c 0 50%,#222 0 75%,#c9a45c 0) 0 0/12px 12px"],
  ["sunburst","Sunburst",["Flower viewing",25],"repeating-conic-gradient(from 0deg at 50% 50%,#b3364f 0 10deg,#f3c9b0 10deg 20deg)"]];
 const TABLES=[["green","Green",null,"#1f4d3f","#183c31"],["blue","Blue",["Junk",15],"#1f3f5f","#172f48"],["plum","Plum",["Junk",30],"#4a2a52","#37203d"],["night","Night",["Three brights",3],"#1b1f3b","#11142a"],
  ["crimson","Crimson",["Boar, deer, butterflies",2],"#5a1f24","#40151a"],
@@ -1314,8 +1314,8 @@ const owned=i=>i===null||(Array.isArray(i)?(store(STA,{}).sets?.[i[0]]?.n||0)>=i
 const chosen=(list,id)=>list.find(x=>x[0]===id&&owned(x[2]))||list[0];
 // [id, name, how it is earned, value]
 const EDGES=[["black","Black",null,""],["red","Red",["Poetry Ribbons",10],"#c8372d"],["silver","Silver",["Moon viewing",10],"#c9d1da"],["jade","Jade",["Boar, deer, butterflies",20],"#2f9e77"],["gold","Gold",["Four brights",15],"#f2c14e"]];
-const WINS=[["none","None",null],["petals","Petals",["Junk",30]],["confetti","Confetti",["Variety",30]],["coins","Gold coins",1],["lanterns","Lanterns",["Moon viewing",20]],["flash","Gold flash",["Three brights",20]],["fireworks","Fireworks",3]];
-const BUBBLES=[["classic","Classic",null],["comic","Comic burst",["Poetry Ribbons",20]],["ink","Ink",["Ribbons",25]],["blossom","Blossom",["Flower viewing",15]],["neon","Neon",["Boar, deer, butterflies",15]],["gold","Gold",["Junk",40]]];
+const WINS=[["none","None",null],["petals","Petals",["Flower viewing",8]],["confetti","Confetti",["Variety",30]],["coins","Gold coins",1],["lanterns","Lanterns",["Moon viewing",20]],["flash","Gold flash",["Three brights",20]],["fireworks","Fireworks",3]];
+const BUBBLES=[["classic","Classic",null],["comic","Comic burst",["Poetry Ribbons",20]],["ink","Ink",["Ribbons",25]],["blossom","Blossom",["Flower viewing",15]],["neon","Neon",["Boar, deer, butterflies",15]],["gold","Gold",["Three brights",8]]];
 const TITLES=[["","None",null],["junk","Junk Collector",["Junk",75]],["poet","Poet",["Poetry Ribbons",25]],["moon","Moon Watcher",["Moon viewing",25]],["boar","Boar Tamer",["Boar, deer, butterflies",25]],["bright","Bright Hunter",["Three brights",25]],["oyabun","Oyabun Slayer",4]];
 // each set has its own effect, played when you make it
 const SETFX=[["Junk",50],["Variety",15],["Ribbons",20],["Boar, deer, butterflies",10],["Moon viewing",10],["Flower viewing",10],["Purple Ribbons",10],["Poetry Ribbons",10],["Three brights",10],["Rainy four brights",3],["Four brights",5],["Five brights",1],["Season",10]].map(([n,c])=>[n,n,[n,c]]);
