@@ -468,7 +468,7 @@ function chooseGame(){
  const fan=[0,8,40,28,44].map((i,k)=>face(CARDS[i]).replace('style="',`style="transform:rotate(${(k-2)*9}deg);`)).join("");
  modal("",`<div class="ng"><div class="top"><button class="x" id="bX" aria-label="Close">×</button><div class="fan">${fan}</div><h3>New Game</h3></div>`+
   `<p>Lifetime points: <b>${signed(life)}</b></p><p class="lab">Difficulty</p><div class="pick"><button id="bPractice">Practice</button>${LEVELS.map((n,i)=>`<button id="lv${i}"${i===level?' class="go"':""}>${n}</button>`).join("")}</div>`+
-  `<p class="lab">Rounds</p><div class="pick rounds">${[3,6,9,12].map(n=>`<button id="r${n}"${n===6?' class="go"':""}>${n}</button>`).join("")}</div><button id="bStart">Start</button><div class="more"><button id="pLadder">Ladder</button><button id="pCollection">Collection</button><button id="pDaily">Daily deal</button><button id="pStats">Stats</button></div></div>`,[],true);
+  `<p class="lab">Rounds</p><div class="pick rounds">${[3,6,9,12].map(n=>`<button id="r${n}"${n===6?' class="go"':""}>${n}</button>`).join("")}</div><button id="bStart">Start</button><div class="more"><button id="pLadder">Ladder</button><button id="pCollection">Collection</button><button id="pDaily">Daily challenge</button><button id="pStats">Stats</button></div></div>`,[],true);
  dlg.querySelector("h2").hidden=true;
  const on=(id,fn)=>{const b=$(id);if(b)b.onclick=fn};
  on("bX",()=>{dlg.close();resume()});
@@ -1188,7 +1188,7 @@ function askKoi(){
 }
 function showResult(){
  const r=G.result,last=G.round===rounds(),[a,b]=G.scores;
- const nextName=last?(G.learn?"Play for real":G.daily?"Daily deal":G.opp!=null?"Ladder":"New game"):"Next round";
+ const nextName=last?(G.learn?"Play for real":G.daily?"Daily challenge":G.opp!=null?"Ladder":"New game"):"Next round";
  modal(r.winner===null?"Draw":`${who(r.winner)} Won ${r.pts}!`,r.text+(last?`<p><b>${a===b?"Tied game":a>b?"You win the game":`${who(1)} wins the game`}, ${a} to ${b}.</b></p>`:""),
   [["Look at table",()=>{const s=$("status");const n=document.createElement("button");n.textContent=nextName;n.className="go";n.onclick=advance;s.textContent=(r.winner===null?"Draw. ":`${who(r.winner)} won ${r.pts}. `);s.append(n)}],[nextName,advance,true]],true);
 }
@@ -1269,7 +1269,7 @@ const OPP=[
  {name:"The Oyabun",title:"Boss: The Oyabun",about:"Plays every card to win",reward:"Gold card back and you pick the song",level:2,flip:0,move:()=>searchMove(1),stops:pts=>takesPoints(1,2,pts)}];
 const foe=()=>G&&G.opp!=null?OPP[G.opp]:null;
 const LAD="koikoi-ladder",DAY="koikoi-daily",STA="koikoi-stats",PICK="koikoi-picks",DK="koikoi6-today";
-const ladder=()=>{const l=store(LAD,{});l.w??=[0,0,0,0,0];l.l??=[0,0,0,0,0];return l};
+const ladder=()=>{const l=store(LAD,{});l.w??=[0,0,0,0,0];l.l??=[0,0,0,0,0];l.big??=[0,0,0,0,0];return l};
 const picks=()=>store(PICK,{});
 const BACKS=[["red","Red",null,"repeating-linear-gradient(45deg,#8d241d 0 6px,#a32d24 6px 12px)"],["blue","Blue",0,"radial-gradient(circle,#9cc3ff 2px,#0000 3px) 0 0/12px 12px,#1d3f73"],["green","Green",2,"repeating-linear-gradient(-45deg,#14503a 0 5px,#1f7053 5px 10px)"],["gold","Gold",4,"repeating-conic-gradient(#f2c14e 0 25%,#b8862a 0 50%) 0 0/14px 14px"]];
 const TABLES=[["green","Green",null,"#1f4d3f","#183c31"],["blue","Blue",1,"#1f3f5f","#172f48"],["plum","Plum",3,"#4a2a52","#37203d"]];
@@ -1299,7 +1299,7 @@ function tally(list){
 // records a finished match
 function finished(d){
  if(G.daily){const h=store(DAY,{});h[G.daily]={d,sets:G.made||[]};keep(DAY,h);return}
- if(G.opp!=null){const l=ladder();if(d>0)l.w[G.opp]++;else if(d<0)l.l[G.opp]++;keep(LAD,l);return}
+ if(G.opp!=null){const l=ladder();if(d>0){l.w[G.opp]++;l.big[G.opp]=Math.max(l.big[G.opp],d)}else if(d<0)l.l[G.opp]++;keep(LAD,l);return}
  const st=store(STA,{});st.m??={};const k=`${G.level??1}-${rounds()}`,x=st.m[k]??={n:0,sum:0,high:d};
  x.n++;x.sum+=d;x.high=Math.max(x.high,d);keep(STA,st);
 }
@@ -1322,7 +1322,7 @@ function ladderPage(){
   const open=i===0||l.w[i-1]>0,boss=i===OPP.length-1,won=l.w[i]>0;
   if(!open)return `<div class="box lock"><b class="nm2">${boss?o.title:"Locked"}</b><div class="dimt">${boss?`Reward: ${o.reward}`:`Beat ${OPP[i-1].name} to reveal`}</div></div>`;
   return `<div class="box${i===next?" cur":""}"><b class="nm2">${o.title}</b><div class="dimt">${o.about}</div><div class="earn">${won?`Beaten. ${o.reward} earned`:`Reward: ${o.reward}`}${l.w[i]+l.l[i]?` · Record ${l.w[i]}-${l.l[i]}`:""}</div><button class="${i===next?"go":""}" data-play="${i}">Play ${o.name}, 6 rounds</button></div>`}).join("")+
-  `<div class="nav"><button data-go="collection">Collection</button><button data-go="daily">Daily deal</button><button data-go="stats">Stats</button></div>`,"close");
+  `<div class="nav"><button data-go="collection">Collection</button><button data-go="daily">Daily challenge</button><button data-go="stats">Stats</button></div>`,"close");
 }
 function collectionPage(){
  const sets=store(STA,{}).sets||{},p=picks(),l=ladder(),found=SETS.filter(n=>sets[n]).length;
@@ -1337,16 +1337,17 @@ function dailyPage(){
  const shown=done?["Today",done]:h[today(-1)]?["Yesterday",h[today(-1)]]:null;
  let streak=0;for(let i=h[t]?0:-1;h[today(i)];i--)streak++;
  const all=Object.values(h),best=all.length?Math.max(...all.map(x=>x.d)):null;
- draw(`<h1>Daily deal</h1><div class="dimt">${new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})}. 3 rounds.</div>
-  <div class="box"><button class="go" data-daily="1"${done?" disabled":""}>${done?"Done for today":open?"Continue today's deal":"Play today's deal"}</button></div>
+ draw(`<h1>Daily challenge</h1><div class="dimt">${new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})}. 3 rounds.</div>
+  <div class="box"><button class="go" data-daily="1"${done?" disabled":""}>${done?"Done for today":open?"Continue today's challenge":"Play today's challenge"}</button></div>
   ${shown?`<div class="box"><div class="dimt">${shown[0]}</div><b style="font-size:34px">${signed(shown[1].d)}</b><div class="dimt">${shown[1].sets.join(", ")||"No sets"}</div><button data-copy="${done?t:today(-1)}">Copy result to send Haley</button></div>`:""}
-  <div class="box"><div class="three"><span>Days in a row<b>${streak}</b></span><span>Best deal<b>${best===null?"-":signed(best)}</b></span></div></div>`,"ladder");
+  <div class="box"><div class="three"><span>Days in a row<b>${streak}</b></span><span>Best score<b>${best===null?"-":signed(best)}</b></span></div></div>`,"ladder");
 }
 let statLen=6;
 function statsPage(){
- const st=store(STA,{}),m=st.m||{},sets=st.sets||{};
+ const st=store(STA,{}),m=st.m||{},sets=st.sets||{},l=ladder();
  draw(`<h1>Stats</h1><div class="pills">${[3,6,9,12].map(n=>`<button class="${n===statLen?"go":""}" data-len="${n}">${n} rounds</button>`).join("")}</div>`+
   LEVELS.map((name,i)=>{const x=m[`${i}-${statLen}`];return `<div class="box"><b>${name}</b><div class="three"><span>Average score<b>${x?signed(Math.round(x.sum/x.n*10)/10):"-"}</b></span><span>Highest score<b>${x?signed(x.high):"-"}</b></span><span>Matches<b>${x?x.n:0}</b></span></div></div>`}).join("")+
+  `<h2>Opponents</h2>`+OPP.map((o,i)=>{const open=i===0||i===OPP.length-1||l.w[i-1]>0||l.w[i]>0;return `<div class="box"><b>${open?o.name:"Locked"}</b><div class="three"><span>Times beaten<b>${l.w[i]}</b></span><span>Largest win<b>${l.big[i]?signed(l.big[i]):"-"}</b></span></div></div>`}).join("")+
   `<h2>Times you made each set</h2><div>${SETS.map(n=>`<div class="ln"><span>${n}</span><b>${sets[n]?.n||0}</b></div>`).join("")}</div>`,"ladder");
 }
 const PAGES={ladder:ladderPage,collection:collectionPage,daily:dailyPage,stats:statsPage,close:closePage};
@@ -1364,7 +1365,7 @@ page().addEventListener?.("click",async e=>{
  if(d.daily)return playDaily();
  if(d.len){statLen=+d.len;return statsPage()}
  if(d.pick){const[k,v]=d.pick.split(":");keep(PICK,{...picks(),[k]:v});look();return collectionPage()}
- if(d.copy){const r=store(DAY,{})[d.copy],text=`Koi Koi daily ${dayName(d.copy)}: ${signed(r.d)} (${r.sets.join(", ")||"no sets"})`;
+ if(d.copy){const r=store(DAY,{})[d.copy],text=`Koi Koi daily challenge ${dayName(d.copy)}: ${signed(r.d)} (${r.sets.join(", ")||"no sets"})`;
   try{await navigator.clipboard.writeText(text);b.textContent="Copied"}catch(x){b.textContent=text}}
 });
 look();
