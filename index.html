@@ -415,7 +415,7 @@ html[data-edge] .card:not(.mini){border-color:var(--edge)}
 .call{margin:14px 0 2px;text-align:center;font-size:38px;font-weight:800;animation:callin .35s cubic-bezier(.3,1.5,.5,1) both}
 .call.stop{color:#c8372d}.call.koi{color:#7a2f9e}
 @keyframes callin{from{transform:scale(.3);opacity:0}}
-.ng .more{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px}.ng .more button{color:var(--line);border-color:#0004}
+.ng .more{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px}.ng .more button{color:var(--line);border-color:#0004}.ng .more button:last-child:nth-child(odd){grid-column:span 2}
 /* home screen app, upright phone: the system can blur the very top, so the buttons sit a little lower */
 @media (display-mode:standalone) and (pointer:coarse) and (orientation:portrait) and (max-width:600px){
 body{padding-top:calc(env(safe-area-inset-top) + 24px);padding-bottom:min(env(safe-area-inset-bottom),14px)}
@@ -500,11 +500,11 @@ function chooseGame(){
  const fan=[0,8,40,28,44].map((i,k)=>face(CARDS[i]).replace('style="',`style="transform:rotate(${(k-2)*9}deg);`)).join("");
  modal("",`<div class="ng"><div class="top"><button class="x" id="bX" aria-label="Close">×</button><div class="fan">${fan}</div><h3>New Game</h3></div>`+
   `<p>Lifetime points: <b>${signed(life)}</b></p><p class="lab">Difficulty</p><div class="pick"><button id="bPractice">Practice</button>${LEVELS.map((n,i)=>`<button id="lv${i}"${i===level?' class="go"':""}>${n}</button>`).join("")}</div>`+
-  `<p class="lab">Rounds</p><div class="pick rounds">${[3,6,9,12].map(n=>`<button id="r${n}"${n===6?' class="go"':""}>${n}</button>`).join("")}</div><button id="bStart">Start</button><div class="more"><button id="pLadder">Ladder</button><button id="pCollection">Collection</button><button id="pDaily">Daily challenge</button><button id="pStats">Stats</button></div></div>`,[],true);
+  `<p class="lab">Rounds</p><div class="pick rounds">${[3,6,9,12].map(n=>`<button id="r${n}"${n===6?' class="go"':""}>${n}</button>`).join("")}</div><button id="bStart">Start</button><div class="more"><button id="pLadder">Ladder</button><button id="pCollection">Collection</button><button id="pDaily">Daily challenge</button><button id="pStats">Stats</button><button id="pUpdates">Updates</button></div></div>`,[],true);
  dlg.querySelector("h2").hidden=true;
  const on=(id,fn)=>{const b=$(id);if(b)b.onclick=fn};
  on("bX",()=>{dlg.close();resume()});
- for(const[id,f]of[["pLadder",ladderPage],["pCollection",collectionPage],["pDaily",dailyPage],["pStats",statsPage]])on(id,()=>openPage(f));
+ for(const[id,f]of[["pLadder",ladderPage],["pCollection",collectionPage],["pDaily",dailyPage],["pStats",statsPage],["pUpdates",updatesPage]])on(id,()=>openPage(f));
  // picking only selects; Start begins the game
  let total=6,practice=false;
  const show=()=>{$("bPractice").className=practice?"go":"";LEVELS.forEach((_,j)=>$("lv"+j).className=!practice&&j===level?"go":"");
@@ -1497,7 +1497,21 @@ function statsPage(){
 }
 // keeps your place when a pick changes
 const redraw=()=>{const y=page().scrollTop;collectionPage();page().scrollTop=y};
-const PAGES={history:historyPage,ladder:ladderPage,collection:collectionPage,daily:dailyPage,stats:statsPage,close:closePage};
+// newest week first. Add a line here with every change players can see
+const UPDATES=[["Week of December 28",[
+ "Opponent ladder, Daily challenge with history, and Stats",
+ "Collection with goals and prizes to win",
+ "Win and set effects, Koi Koi bubbles, titles, card backs, borders and tables",
+ "A screen that shows what the computer scored before you see its call",
+ "New card art for all 12 months",
+ "Pink glow on matching table cards and a clearer Learn highlight",
+ "Captured cards fill the screen and land smoothly",
+ "Learn mode, difficulty levels and 3 to 12 round games",
+ "Music, sounds and a phone layout"]]];
+function updatesPage(){
+ draw(`<h1>Updates</h1>`+UPDATES.map(([week,list])=>`<h2>${week}</h2><div class="box">${list.map(x=>`<div class="ln">${x}</div>`).join("")}</div>`).join(""),"close");
+}
+const PAGES={updates:updatesPage,history:historyPage,ladder:ladderPage,collection:collectionPage,daily:dailyPage,stats:statsPage,close:closePage};
 function playLadder(i){page().hidden=true;token++;newGame(6,false,{opp:i,level:OPP[i].level})}
 function playDaily(){
  page().hidden=true;const run=store(DK,null);
