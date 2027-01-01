@@ -1083,6 +1083,7 @@ function render(){
  $("field").parentNode?.classList.toggle("cpu",G.turn===1&&!G.over);
  $("field").parentNode?.classList.toggle("you",G.turn===0&&!G.over);
  if(tip!==null)$("hand").children[G.hand[0].indexOf(tip)]?.classList.add("tip");
+ if(back&&(G.asking||G.over))back();
  fit();
 }
 // why a move is worth making, as a short label
@@ -1238,7 +1239,8 @@ function guide(box){
  box.replaceChildren(...(text.length?text:[""]).map(t=>{const p=document.createElement("p");p.textContent=t;return p}));
 }
 function coach(){
- const box=$("coach");box.hidden=!(G.learn||help)||G.over||(!!G.asking&&!G.learn);box.className=G.learn?"":"help";tip=null;if(box.hidden)return;
+ const box=$("coach");box.hidden=!(G.learn||help)||G.over;box.className=G.learn?"":"help";tip=null;if(box.hidden)return;
+ if(G.asking){box.innerHTML=advice();return}
  if(!G.learn)return guide(box);
  let text="",ask=false;
  if(choose)text=explain(G.pending);
@@ -1270,19 +1272,22 @@ document.addEventListener?.("pointerdown",()=>skip&&skip(),{capture:true});
 const dlg=$("dlg");let locked=false;
 dlg.addEventListener("cancel",e=>{if(locked)e.preventDefault()});
 function modal(title,body,buttons,lock){
- if(dlg.open)dlg.close();locked=!!lock;
+ if(dlg.open)dlg.close();locked=!!lock;back=null;
  dlg.innerHTML=`<h2>${title}</h2><div>${body}</div><div class="row"></div>`;
  for(const[t,fn,go]of buttons){const b=document.createElement("button");b.textContent=t;if(go)b.className="go";b.onclick=()=>{dlg.close();fn&&fn()};dlg.lastChild.append(b)}
  dlg.showModal();
  dlg.tabIndex=-1;dlg.focus?.();dlg.scrollTop=0;
 }
+// after "Look at the board", the way back has to survive every redraw
+let back=null;
+function lookBoard(go){back=go;go()}
 function askKoi(){
  busy=true;G.asking=true;save();
  const pts=total(G.cap[0]),why=[];let worth=pts;
  if(pts>=7&&stage()===3){worth*=2;why.push("for scoring 7 or more")}
  const sum=`<p class="sum"><b>${worth} points</b>${why.length?`<br>${pts} points × ${worth/pts} (Bonus ${why.join(" and ")})`:""}</p>`;
  modal("Koi Koi?",breakdown(0)+(help&&!G.learn?advice():"")+sum+`${G.learn?`<p>Stop takes these points and ends the round. Koi Koi keeps playing for more, but if the computer scores first you get nothing this round.</p>`:""}`,[
-  ["Look at Board",()=>{render();const s=$("status"),n=document.createElement("button");n.textContent="Back to Decision Page";n.className="go";n.onclick=askKoi;s.textContent="";s.append(n)}],
+  ["Look at Board",()=>{lookBoard(()=>{const s=$("status"),n=document.createElement("button");n.textContent="Back to Decision Page";n.className="go";n.onclick=askKoi;s.textContent="";s.append(n)});render()}],
   [`Stop and Score ${worth}`,()=>{G.asking=false;stop(0)}],
   ["Koi Koi",()=>{G.asking=false;G.koi[0]=true;log("You called Koi Koi");pass();shout(0)},true]],true);
  dlg.lastChild.classList.add("thirds");
@@ -1291,7 +1296,7 @@ function showResult(){
  const r=G.result,last=G.round===rounds(),[a,b]=G.scores;
  const nextName=last?(G.learn?"Play for real":G.daily?"Daily challenge":G.opp!=null?"Ladder":"New game"):"Next round";
  modal(r.winner===null?"Draw":`${who(r.winner)} Won ${r.pts}!`,r.text+(last?`<p><b>${a===b?"Tied game":a>b?"You win the game":`${who(1)} wins the game`}, ${a} to ${b}.</b></p>`:""),
-  [["Look at table",()=>{const s=$("status");const n=document.createElement("button");n.textContent=nextName;n.className="go";n.onclick=advance;s.textContent=(r.winner===null?"Draw. ":`${who(r.winner)} won ${r.pts}. `);s.append(n)}],[nextName,advance,true]],true);
+  [["Look at table",()=>lookBoard(()=>{const s=$("status");const n=document.createElement("button");n.textContent=nextName;n.className="go";n.onclick=advance;s.textContent=(r.winner===null?"Draw. ":`${who(r.winner)} won ${r.pts}. `);s.append(n)})],[nextName,advance,true]],true);
 }
 function advance(){
  if(G.round===rounds()){if(G.daily){load(false);return openPage(dailyPage)}if(G.opp!=null)return openPage(ladderPage);if(!G.learn)return chooseGame();switchMode(false);return}token++;G.round++;deal()}
@@ -1539,6 +1544,7 @@ const UPDATES=[["Week of December 28",[
  "Pink glow on matching table cards and a clearer Learn highlight",
  "Captured cards fill the screen and land smoothly",
  "Smarter tips that tell you when to save a sure score",
+ "Fixed getting stuck after looking at the board",
  "Learn mode, difficulty levels and 3 to 12 round games",
  "Music, sounds and a phone layout"]]];
 function updatesPage(){
