@@ -570,7 +570,9 @@ function spot(c,act){
 // the element showing a card on the table, stacked or not
 function onTable(c){const n=$("field").children[G.slots.indexOf(head(c))];return n?.className==="stack"?[...n.children].find(x=>x.title===label(c)):n}
 function gap(){const e=el(0,"mid");e.style.visibility="hidden";e.title="";return e}
-function sortAll(){G.hand[0].sort((a,b)=>a-b)}
+// your hand: by month, then Junk, Ribbon, Variety, Bright
+const HANDRANK="CRAB",byHand=(a,b)=>CARDS[a].m-CARDS[b].m||HANDRANK.indexOf(CARDS[a].t)-HANDRANK.indexOf(CARDS[b].t)||a-b;
+function sortAll(){G.hand[0].sort(byHand)}
 const matches=id=>G.field.filter(f=>CARDS[f].m===CARDS[id].m);
 // place a card against the field; pick = chosen field card when two match
 function resolve(p,id,pick){
@@ -1085,6 +1087,7 @@ function render(){
  fill($("field"),layout().map(i=>i===null||i<0?gap():spot(i,act)));
  const deck=el(null,"");deck.title=`${G.deck.length} cards left`;
  fill($("drawn"),[deck,...(G.drawn!==null?[el(G.drawn,choose?"mid sel":"mid")]:[])]);
+ sortAll();
  fill($("hand"),G.hand[0].map(i=>el(i,`pick ${sel===i?"sel":""} ${(G.turn!==0||busy)&&!G.asking?"dim":matches(i).length&&!G.over?"can":""}`,clickHand)));
  sparkle();
  coach();
@@ -1564,7 +1567,7 @@ const UPDATES=[["Week of December 28",[
  "Captured cards fill the screen and land smoothly",
  "Smarter tips that tell you when to save a sure score",
  "Fixed getting stuck after looking at the board",
- "Daily challenges for 3, 6, 9 and 12 rounds","Cards you win line up in the same order every time",
+ "Daily challenges for 3, 6, 9 and 12 rounds","Cards you win line up in the same order every time","Your hand sorts by month, then Junk, Ribbon, Variety, Bright",
  "Stats fit on one screen, and Collection counts toward the next prize",
  "New Paulownia art so it no longer looks like Wisteria",
  "Season dots sit below the card, and Poetry and Purple stay in the same spot",
