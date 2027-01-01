@@ -685,7 +685,7 @@ function check(p){
   if(out||stage()===1)return stop(p);
   if(p===1){
    const left=G.hand[1].length,close=near(0);
-   if(foe()?foe().stops(pts):takesPoints(1,G.learn?1:G.level??1,pts))return stop(1);
+   if(foe()?foe().stops(pts):takesPoints(1,G.learn?1:G.level??1,pts,!!G.daily))return stop(1);
    G.koi[1]=true;log(`${who(1)} calls Koi Koi`);pass();return shout();
   }else{render();return askKoi()}
  }
@@ -1304,7 +1304,7 @@ function tally(list){
 }
 // records a finished match
 function finished(d){
- if(G.daily){const h=store(DAY,{});h[G.daily]={d,sets:G.made||[]};keep(DAY,h);return}
+ if(G.daily){const h=store(DAY,{});h[G.daily]={d,you:G.scores[0],cpu:G.scores[1],sets:G.made||[]};keep(DAY,h);return}
  if(G.opp!=null){const l=ladder();if(d>0){l.w[G.opp]++;l.big[G.opp]=Math.max(l.big[G.opp],d)}else if(d<0)l.l[G.opp]++;keep(LAD,l);return}
  const st=store(STA,{});st.m??={};const k=`${G.level??1}-${rounds()}`,x=st.m[k]??={n:0,sum:0,high:d};
  x.n++;x.sum+=d;x.high=Math.max(x.high,d);keep(STA,st);
@@ -1349,7 +1349,12 @@ function dailyPage(){
  draw(`<h1>Daily challenge</h1><div class="dimt">${new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})}. 3 rounds.</div>
   <div class="box"><button class="go" data-daily="1"${done?" disabled":""}>${done?"Done for today":open?"Continue today's challenge":"Play today's challenge"}</button></div>
   ${shown?`<div class="box"><div class="dimt">${shown[0]}</div><b style="font-size:34px">${signed(shown[1].d)}</b><div class="dimt">${shown[1].sets.join(", ")||"No sets"}</div><button data-copy="${done?t:today(-1)}">Copy result to send Haley</button></div>`:""}
-  <div class="box"><div class="three"><span>Days in a row<b>${streak}</b></span><span>Best score<b>${best===null?"-":signed(best)}</b></span></div></div>`,"ladder");
+  <div class="box"><div class="three"><span>Days in a row<b>${streak}</b></span><span>Best score<b>${best===null?"-":signed(best)}</b></span></div></div>
+  <button data-go="history">History</button>`,"ladder");
+}
+function historyPage(){
+ const h=store(DAY,{}),days=Object.keys(h).sort().reverse();
+ draw(`<h1>History</h1>`+(days.map(k=>{const r=h[k];return `<div class="box"><div class="three"><span>${new Date(k+"T12:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})}<b>${signed(r.d)}</b></span>${r.you!=null?`<span>You ${r.you}, computer ${r.cpu}</span>`:""}</div><div class="dimt">${r.sets.join(", ")||"No sets"}</div></div>`}).join("")||`<div class="dimt">No finished challenges yet</div>`),"daily");
 }
 let statLen=6;
 function statsPage(){
@@ -1359,7 +1364,7 @@ function statsPage(){
   `<h2>Opponents</h2>`+OPP.map((o,i)=>{const open=i===0||i===OPP.length-1||l.w[i-1]>0||l.w[i]>0;return `<div class="box"><b>${open?o.name:"Locked"}</b><div class="three"><span>Times beaten<b>${l.w[i]}</b></span><span>Largest win<b>${l.big[i]?signed(l.big[i]):"-"}</b></span></div></div>`}).join("")+
   `<h2>Times you made each set</h2><div>${SETS.map(n=>`<div class="ln"><span>${n}</span><b>${sets[n]?.n||0}</b></div>`).join("")}</div>`,"ladder");
 }
-const PAGES={ladder:ladderPage,collection:collectionPage,daily:dailyPage,stats:statsPage,close:closePage};
+const PAGES={history:historyPage,ladder:ladderPage,collection:collectionPage,daily:dailyPage,stats:statsPage,close:closePage};
 function playLadder(i){page().hidden=true;token++;newGame(6,false,{opp:i,level:OPP[i].level})}
 function playDaily(){
  page().hidden=true;const run=store(DK,null);
