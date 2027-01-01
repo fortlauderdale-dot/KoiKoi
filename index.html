@@ -1584,4 +1584,12 @@ boot();
 put=()=>{const s=$("season"),o=$("ohand"),m=document.querySelector("main"),h=document.querySelector("header"),t=document.querySelector(".table"),sp=h.querySelector(".sp");
 if(side.matches){m.prepend(s);h.insertBefore(o,sp)}else{m.prepend(o);if(up.matches)t.prepend(s);else h.insertBefore(s,sp)}},
 turn=()=>{put();if(G){G.slots=[];render()}};
-side.addEventListener("change",turn);up.addEventListener("change",turn);put();addEventListener("orientationchange",()=>setTimeout(()=>scrollTo(0,0),300))}</script></body></html>
+side.addEventListener("change",turn);up.addEventListener("change",turn);put();addEventListener("orientationchange",()=>setTimeout(()=>scrollTo(0,0),300))}// phones hang on to an old copy after an update, so look for a newer one on opening and on coming back
+async function fresher(){
+ if(!/^http/.test(location.protocol))return;
+ try{const r=await fetch(location.pathname,{method:"HEAD",cache:"no-store"}),t=Date.parse(r.headers.get("last-modified"));
+  if(t>Date.parse(document.lastModified)+2000&&sessionStorage.getItem("koikoi-got")!==String(t)){sessionStorage.setItem("koikoi-got",t);location.replace(`${location.pathname}?v=${t}`)}
+ }catch(e){}
+}
+fresher();document.addEventListener?.("visibilitychange",()=>{if(!document.hidden)fresher()});
+</script></body></html>
