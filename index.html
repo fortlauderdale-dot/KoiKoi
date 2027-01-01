@@ -325,10 +325,13 @@ main .pile>div.warm{border-color:#ffd23f;box-shadow:inset 0 0 0 2px #ffd23f,0 0 
 main .pile>div.hot{border-color:#ff4d3d;box-shadow:inset 0 0 0 2px #ff4d3d,0 0 10px #ff4d3d;background:#ff4d3d40}
 /* upright phone: season beside the deck, ten table spots */
 @media (pointer:coarse) and (orientation:portrait) and (max-width:600px){
-.table>#season{position:static;display:flex;flex-direction:column;align-items:center;align-self:center;justify-content:center;gap:3px;width:var(--f);flex:none;font-size:11px;line-height:13px;border:0;background:none;padding:0;margin:0}
+.table>#season{position:static;display:flex;flex-direction:column;align-items:center;align-self:center;gap:2px;width:var(--f);height:var(--fh);flex:none;font-size:11px;line-height:13px;border:0;background:none;padding:0;margin:0}
 .table>#season[hidden]{display:flex;visibility:hidden}
-.table>#season .face{width:calc(var(--f) - 8px);height:calc((var(--f) - 8px)*1.6)}
-.table>#season .scol{display:flex;flex-direction:column;align-items:center;gap:3px}
+.table>#season>span:first-child{flex:none;line-height:13px}
+.table>#season .scol{flex:1;min-height:0;position:relative;display:flex;justify-content:center;width:100%}
+.table>#season .face{height:100%;width:auto;aspect-ratio:50/84;max-width:100%;box-sizing:border-box}
+.table>#season .dots{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);padding:2px 3px;border-radius:6px;background:#000b;white-space:nowrap;line-height:0;display:flex;gap:2px}
+.table>#season .dots i{margin:0}
 #field{grid-template-columns:repeat(5,var(--f))}
 /* rare: more than ten on the table, so make room for a sixth column */
 #field:has(>:nth-child(11)){--f:calc((100vw - 62px)*5/42 - 1px);--fh:calc((var(--f) - 10px)*1.6 + 29px);grid-template-columns:repeat(6,var(--f))}
@@ -409,6 +412,9 @@ html[data-edge] .card:not(.mini){border-color:var(--edge)}
 .shout.b-gold{background:linear-gradient(135deg,#fff0b0,#f2c14e 45%,#b8862a);color:#3a2700;border:3px solid #7a5a12}.shout.b-gold::before{border-bottom-color:#f2c14e}
 .pg .pick2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pg .pick2 button{font-size:13px;border:2px solid #ffffff44;background:var(--felt)}
 .pg .pick2 button.on{border-color:var(--gold)}.pg .pick2 button:disabled{background:none;border:1px dashed #ffffff55;color:#c9d6cc}.pg .pick2 small{display:block;font-size:11px;opacity:.8}
+.call{margin:14px 0 2px;text-align:center;font-size:38px;font-weight:800;animation:callin .35s cubic-bezier(.3,1.5,.5,1) both}
+.call.stop{color:#c8372d}.call.koi{color:#7a2f9e}
+@keyframes callin{from{transform:scale(.3);opacity:0}}
 .ng .more{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px}.ng .more button{color:var(--line);border-color:#0004}
 /* home screen app, upright phone: the system can blur the very top, so the buttons sit a little lower */
 @media (display-mode:standalone) and (pointer:coarse) and (orientation:portrait) and (max-width:600px){
@@ -515,7 +521,7 @@ function deal(){
   var h=[d.splice(0,8),d.splice(0,8)],f=d.splice(0,8);
  }while([f,h[0],h[1]].some(z=>MONTHS.some((_,m)=>z.filter(i=>CARDS[i].m===m).length===4)));
  if(G.daily)G.dealer=(G.round+1)%2;
- Object.assign(G,{song:owned(4)&&picks().song||pickSong(G.song),deck:d,hand:h,field:f,cap:[[],[]],best:[0,0],cheered:[],fxWait:0,koi:[false,false],turn:G.dealer,drawn:null,over:false,turnMoves:[],fresh:[],tone:"",after:null,msg:""});
+ Object.assign(G,{song:owned(4)&&picks().song||pickSong(G.song),deck:d,hand:h,field:f,cap:[[],[]],best:[0,0],cheered:[],fxWait:0,reveal:null,koi:[false,false],turn:G.dealer,drawn:null,over:false,turnMoves:[],fresh:[],tone:"",after:null,msg:""});
  log(`${who(G.dealer)} deals first. Your hand: ${h[0].map(label).join(", ")}. Field: ${f.map(label).join(", ")}`);
  clearFx();sel=choose=null;busy=false;G.slots=[];sortAll();save();render();next();
 }
@@ -717,12 +723,26 @@ function check(p){
   if(p===0)setTimeout(()=>{G.fxWait=celebrate()},0);
   if(out||stage()===1)return stop(p);
   if(p===1){
-   const left=G.hand[1].length,close=near(0);
-   if(foe()?foe().stops(pts):takesPoints(1,G.learn?1:G.level??1,pts,!!G.daily))return stop(1);
-   G.koi[1]=true;log(`${who(1)} calls Koi Koi`);pass();return shout();
+   G.reveal={stop:!!(foe()?foe().stops(pts):takesPoints(1,G.learn?1:G.level??1,pts,!!G.daily))};
+   busy=true;save();render();return showCall();
   }else{render();return askKoi()}
  }
  pass();
+}
+function showCall(){
+ busy=true;
+ const pts=total(G.cap[1]),times=pts>=7&&stage()===3?2:1,t=token;
+ modal(`${who(1)} scored`,breakdown(1)+`<p class="sum"><b>${pts*times} points</b>${times>1?`<br>${pts} points × 2 (Bonus for scoring 7 or more)`:""}</p>`,[],true);
+ const row=dlg.lastChild,b=document.createElement("button");b.textContent="See their call";b.className="go";row.append(b);
+ b.onclick=()=>{
+  const call=document.createElement("p"),r=G.reveal;call.className="call "+(r.stop?"stop":"koi");call.textContent=r.stop?"Stop!":"Koi Koi!";row.replaceWith(call);
+  setTimeout(()=>{
+   if(t!==token||G.reveal!==r)return;
+   G.reveal=null;dlg.close();
+   if(r.stop)return stop(1);
+   G.koi[1]=true;log(`${who(1)} calls Koi Koi`);pass();
+  },1400);
+ };
 }
 function shout(p=1){
  const to=$("score").querySelectorAll(".bubble"),b=to[p?to.length-1:0];if(!b||still())return;
@@ -1042,7 +1062,7 @@ function render(){
  $("bLearn").textContent=G.learn?"Exit practice":"Learn";$("bLearn").className=help||G.learn?"":"off";$("bLearn").setAttribute?.("aria-label",G.learn?"Exit practice":help?"Learn on":"Learn off");
  const sn=$("season");sn.hidden=stage()!==3;
  if(!sn.hidden){sn.title=`Season: ${MONTHS[G.round-1]}`;const got=q=>G.cap[q].filter(i=>CARDS[i].m===G.round-1).length,a=got(0),b=got(1);
-  sn.innerHTML=`<span>Season:</span><span class="scol">${face(CARDS[(G.round-1)*4+3])}<span class="dots">${[0,1,2,3].map(i=>`<i class="${i<a?"you":i<a+b?"cpu":""}"></i>`).join("")}</span></span>`}
+  sn.innerHTML=`<span>Season</span><span class="scol">${face(CARDS[(G.round-1)*4+3])}<span class="dots">${[0,1,2,3].map(i=>`<i class="${i<a?"you":i<a+b?"cpu":""}"></i>`).join("")}</span></span>`}
  const bub=q=>G.koi[q]?`<span class="bubble">Koi!</span>`:"";
  $("score").innerHTML=`You${bub(0)} ${G.scores[0]} &nbsp;·&nbsp; ${who(1)}${bub(1)} ${G.scores[1]}`;
  fill($("ohand"),G.hand[1].map(()=>el(null,"mini")));
@@ -1246,7 +1266,7 @@ function advance(){
 // after the first copy in a round, send only the moves made since the last one
 const CK="koikoi6-copied";let copied=null;
 try{copied=JSON.parse(localStorage.getItem(CK))}catch(e){}
-function resume(){if(G.asking)askKoi();else if(G.over)showResult()}
+function resume(){if(G.asking)askKoi();else if(G.reveal)showCall();else if(G.over)showResult()}
 $("bLog").onclick=()=>{modal("Log",`<textarea readonly id="lg"></textarea>`,[["Close",resume,true]]);$("lg").value=G.log.join("\n")};
 // each set shown as the cards it takes
 function points(){
@@ -1279,6 +1299,7 @@ function resumeGame(){
  G.turnMoves=G.turnMoves||[];
  if(G.after!=null){const p=G.after;G.after=null;return check(p)}
  if(G.asking)return askKoi();
+ if(G.reveal)return showCall();
  if(G.over)return showResult();
  if(G.pending!=null)return askDraw();
  if(G.turn===1)computer();
