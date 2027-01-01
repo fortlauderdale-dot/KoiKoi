@@ -374,7 +374,7 @@ main .pile>div:nth-child(4)>.subline{position:absolute;right:4px;top:3px;margin:
 .pg{max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:10px;min-height:100%}
 .pg h1{margin:0;font-size:26px}.pg h2{margin:8px 0 0;font-size:18px}.pg .dimt{color:#c9d6cc;font-size:13px}
 .pg button{min-height:44px}
-.pg .bk{align-self:flex-start;border:0;padding:0;color:var(--gold);font-size:15px}
+.pg{position:relative}.pg h1{line-height:44px;padding-right:90px}.pg .bk{position:absolute;right:0;top:0;min-width:80px;border:0;border-radius:10px;background:var(--gold);color:var(--line);font-weight:700;font-size:15px}.pg .bk:hover{background:var(--gold)}
 .pg .box{background:var(--felt);border-radius:12px;padding:12px 14px}
 .pg .box.cur{background:var(--card);color:var(--line);border:3px solid var(--gold)}.pg .box.cur .dimt{color:var(--line)}
 .pg .box.lock{background:none;border:1px dashed #ffffff66;color:#c9d6cc}
@@ -385,6 +385,7 @@ main .pile>div:nth-child(4)>.subline{position:absolute;right:4px;top:3px;margin:
 .pg .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .pg .set2{border-radius:10px;padding:8px 10px;background:var(--felt);color:#c9d6cc;font-size:12px}.pg .set2 b{display:block;font-size:14px}
 .pg .set2.got{background:var(--card);color:var(--line)}
+.pg .set2 i{display:block;height:5px;margin:5px 0 3px;border-radius:3px;background:#8884;overflow:hidden}.pg .set2 i u{display:block;height:100%;background:var(--gold)}.pg .set2 .stars{letter-spacing:1px;color:#d99a1e}.pg .set2 em{display:block;font-style:normal;font-weight:700;margin-top:2px}
 .pg .sw{display:flex;gap:10px;flex-wrap:wrap}.pg .sw button{width:68px;height:108px;padding:0;border-radius:8px;border:3px solid transparent;color:var(--ink);font-size:11px}
 .pg .sw.tb button{width:80px;height:48px}.pg .sw button.on{border-color:var(--gold)}.pg .sw button:disabled{border:1px dashed #ffffff66;opacity:.8}
 .pg .pills{display:flex;gap:8px}.pg .pills button{flex:1;font-size:13px;padding:6px 2px}.pg .pills button.go{color:var(--line)}
@@ -1271,9 +1272,12 @@ const foe=()=>G&&G.opp!=null?OPP[G.opp]:null;
 const LAD="koikoi-ladder",DAY="koikoi-daily",STA="koikoi-stats",PICK="koikoi-picks",DK="koikoi6-today";
 const ladder=()=>{const l=store(LAD,{});l.w??=[0,0,0,0,0];l.l??=[0,0,0,0,0];l.big??=[0,0,0,0,0];return l};
 const picks=()=>store(PICK,{});
-const BACKS=[["red","Red",null,"repeating-linear-gradient(45deg,#8d241d 0 6px,#a32d24 6px 12px)"],["blue","Blue",0,"radial-gradient(circle,#9cc3ff 2px,#0000 3px) 0 0/12px 12px,#1d3f73"],["green","Green",2,"repeating-linear-gradient(-45deg,#14503a 0 5px,#1f7053 5px 10px)"],["gold","Gold",4,"repeating-conic-gradient(#f2c14e 0 25%,#b8862a 0 50%) 0 0/14px 14px"]];
-const TABLES=[["green","Green",null,"#1f4d3f","#183c31"],["blue","Blue",1,"#1f3f5f","#172f48"],["plum","Plum",3,"#4a2a52","#37203d"]];
-const owned=i=>i===null||ladder().w[i]>0;
+const BACKS=[["red","Red",null,"repeating-linear-gradient(45deg,#8d241d 0 6px,#a32d24 6px 12px)"],["blue","Blue",0,"radial-gradient(circle,#9cc3ff 2px,#0000 3px) 0 0/12px 12px,#1d3f73"],["green","Green",2,"repeating-linear-gradient(-45deg,#14503a 0 5px,#1f7053 5px 10px)"],["gold","Gold",4,"repeating-conic-gradient(#f2c14e 0 25%,#b8862a 0 50%) 0 0/14px 14px"],
+ ["violet","Violet",["Purple Ribbons",30],"repeating-linear-gradient(90deg,#4b1d63 0 6px,#7a2f9e 6px 12px)"],
+ ["forest","Forest",["Boar, deer, butterflies",50],"repeating-radial-gradient(circle at 50% 100%,#2f4a1c 0 6px,#5c7a2e 6px 12px)"],
+ ["moon","Moon",["Four brights",20],"radial-gradient(circle at 50% 32%,#fbf3cf 0 15px,#0000 16px),#141a3a"]];
+const TABLES=[["green","Green",null,"#1f4d3f","#183c31"],["blue","Blue",1,"#1f3f5f","#172f48"],["plum","Plum",3,"#4a2a52","#37203d"],["night","Night",["Three brights",30],"#1b1f3b","#11142a"]];
+const owned=i=>i===null||(Array.isArray(i)?(store(STA,{}).sets?.[i[0]]?.n||0)>=i[1]:ladder().w[i]>0);
 const chosen=(list,id)=>list.find(x=>x[0]===id&&owned(x[2]))||list[0];
 function look(){
  const p=picks(),r=document.documentElement;if(!r?.style?.setProperty)return;
@@ -1289,6 +1293,8 @@ function seeded(text){
 const dayName=d=>new Date(d+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric"});
 const setName=n=>n.startsWith("Season")?"Season":n;
 const SETS=["Junk","Variety","Ribbons","Boar, deer, butterflies","Moon viewing","Flower viewing","Purple Ribbons","Poetry Ribbons","Three brights","Rainy four brights","Four brights","Five brights","Season"];
+// easier sets have bigger goals
+const goalsFor=n=>["Junk","Variety","Ribbons"].includes(n)?[1,10,25,50,100]:n==="Five brights"?[1,3,5,10]:n.includes("brights")||n==="Season"?[1,5,10,20,30]:[1,5,15,30,50];
 // counts the sets you scored
 function tally(list){
  if(G.learn)return;
@@ -1325,10 +1331,13 @@ function ladderPage(){
   `<div class="nav"><button data-go="collection">Collection</button><button data-go="daily">Daily challenge</button><button data-go="stats">Stats</button></div>`,"close");
 }
 function collectionPage(){
- const sets=store(STA,{}).sets||{},p=picks(),l=ladder(),found=SETS.filter(n=>sets[n]).length;
- const cells=SETS.map(n=>{const x=sets[n];return `<div class="set2${x?" got":""}"><b>${n}</b>${!x?"Not yet":["Junk","Variety","Ribbons"].includes(n)?`Best: ${x.best} pts`:`Made ${x.n} time${x.n>1?"s":""}`}</div>`}).join("");
+ const sets=store(STA,{}).sets||{},p=picks(),l=ladder();let cleared=0,total=0;
+ const cells=SETS.map(n=>{
+  const have=sets[n]?.n||0,g=goalsFor(n),done=g.filter(x=>have>=x).length,next=g[done];cleared+=done;total+=g.length;
+  const prize=[...BACKS.map(x=>[x,"card back"]),...TABLES.map(x=>[x,"table"])].find(([x])=>Array.isArray(x[2])&&x[2][0]===n);
+  return `<div class="set2${done?" got":""}"><b>${n}</b>${next?`${have} / ${next}`:`${have} · All cleared`}<i><u style="width:${next?Math.min(100,have/next*100):100}%"></u></i><span class="stars">${"★".repeat(done)}${"☆".repeat(g.length-done)}</span>${prize?`<em>${prize[0][1]} ${prize[1]} at ${prize[0][2][1]}</em>`:""}</div>`}).join("");
  const row=(list,key,cls)=>`<div class="sw ${cls}">${list.map(x=>owned(x[2])?`<button class="${chosen(list,p[key])[0]===x[0]?"on":""}" style="background:${x[3]}" data-pick="${key}:${x[0]}" aria-label="${x[1]}"></button>`:`<button disabled>Locked</button>`).join("")}</div>`;
- draw(`<h1>Collection</h1><div class="dimt">${found} of ${SETS.length} sets found</div><div class="two">${cells}</div><h2>Card backs</h2>${row(BACKS,"back","")}<h2>Table</h2>${row(TABLES,"table","tb")}`+
+ draw(`<h1>Collection</h1><div class="dimt">${cleared} of ${total} goals cleared</div><div class="two">${cells}</div><h2>Card backs</h2>${row(BACKS,"back","")}<h2>Table</h2>${row(TABLES,"table","tb")}`+
   (l.w[4]?`<h2>Song</h2><select id="songPick">${["",...SONGS].map(x=>`<option value="${x}"${(p.song||"")===x?" selected":""}>${x?x.replace("calm","Koi Koi").replace(/-/g," "):"Random"}</option>`).join("")}</select>`:""),"ladder");
  const pickBox=$("songPick");if(pickBox)pickBox.onchange=()=>{keep(PICK,{...picks(),song:pickBox.value})};
 }
