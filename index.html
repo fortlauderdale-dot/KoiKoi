@@ -358,13 +358,13 @@ main .pile>div:nth-child(4)>.subline{position:absolute;right:4px;top:3px;margin:
 /* picture keeps its shape; the space left over is split equally, words centred in each half */
 .card:not(.mini):not(#ohand *) .face{flex:none!important;width:calc(100% - 3px)!important;height:auto!important;aspect-ratio:50/84;align-self:center}
 .card:not(.mini):not(#ohand *) .m,.card:not(.mini):not(#ohand *) .t{flex:1 1 0!important;min-height:0;display:flex!important;align-items:center;justify-content:center;line-height:1!important;padding:0!important}
-.card:not(.mini):not(#ohand *) .face::after{box-shadow:0 0 0 .5px #2a2420}
+.card:not(.mini):not(#ohand *) .face::after{box-shadow:0 0 0 .5px var(--edge,#2a2420)}
 .card:not(.mini):not(#ohand *) .m{position:relative;top:1.1px;z-index:1}
 }
 /* captured cards: the card is exactly the picture, no coloured strips */
 .pile .card.mini{background:none!important;border:0!important;padding:0!important;overflow:visible;margin-right:2px!important}
 .pile .card.mini .face{flex:none!important;margin-top:2px!important;height:calc(100% - 4px)!important;width:auto!important;aspect-ratio:50/84}
-.pile .card.mini .face::after{box-shadow:0 0 0 1px #2a2420}
+.pile .card.mini .face::after{box-shadow:0 0 0 1px var(--edge,#2a2420)}
 </style>
 <style>
 /* ladder, collection, daily deal and stats screens */
@@ -391,6 +391,18 @@ main .pile>div:nth-child(4)>.subline{position:absolute;right:4px;top:3px;margin:
 .pg .pills{display:flex;gap:8px}.pg .pills button{flex:1;font-size:13px;padding:6px 2px}.pg .pills button.go{color:var(--line)}
 .pg .three{display:flex;justify-content:space-between;margin-top:6px}.pg .three span{font-size:12px;color:#c9d6cc}.pg .three b{display:block;font-size:24px;color:var(--ink)}
 .pg .ln{display:flex;justify-content:space-between;font-size:14px;padding:5px 0;border-bottom:1px solid #ffffff22}
+.fx{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;overflow:hidden;pointer-events:none;z-index:60}
+.fx span{position:absolute;line-height:1}
+.fx b{position:absolute;left:50%;top:14%;white-space:nowrap;background:var(--card);color:var(--line);border:3px solid var(--gold);border-radius:20px;padding:8px 18px;font-size:22px;box-shadow:0 8px 24px #000a}
+.table,body,#page{background-image:var(--pat,none)}
+html[data-edge] .card:not(.mini){border-color:var(--edge)}
+.shout.b-comic{background:#ffe03d;color:#c8102e;border:4px solid #111;border-radius:6px;font-style:italic;font-size:30px;box-shadow:6px 6px 0 #111}.shout.b-comic::before{border-bottom-color:#111}
+.shout.b-ink{background:#17141a;color:#f4efe2;border:2px solid #f4efe2;border-radius:4px}.shout.b-ink::before{border-bottom-color:#f4efe2}
+.shout.b-blossom{background:#ffd9e6;color:#8e2454;border:3px solid #e8739f}.shout.b-blossom::before{border-bottom-color:#e8739f}.shout.b-blossom::after{content:" 🌸"}
+.shout.b-neon{background:#0b0f1e;color:#6fffe9;border:3px solid #6fffe9;box-shadow:0 0 22px #6fffe9;text-shadow:0 0 8px #6fffe9}.shout.b-neon::before{border-bottom-color:#6fffe9}
+.shout.b-gold{background:linear-gradient(135deg,#fff0b0,#f2c14e 45%,#b8862a);color:#3a2700;border:3px solid #7a5a12}.shout.b-gold::before{border-bottom-color:#f2c14e}
+.pg .pick2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pg .pick2 button{font-size:13px;border:2px solid #ffffff44;background:var(--felt)}
+.pg .pick2 button.on{border-color:var(--gold)}.pg .pick2 button:disabled{background:none;border:1px dashed #ffffff55;color:#c9d6cc}.pg .pick2 small{display:block;font-size:11px;opacity:.8}
 .ng .more{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px}.ng .more button{color:var(--line);border-color:#0004}
 </style>
 </head><body>
@@ -490,7 +502,7 @@ function deal(){
   var h=[d.splice(0,8),d.splice(0,8)],f=d.splice(0,8);
  }while([f,h[0],h[1]].some(z=>MONTHS.some((_,m)=>z.filter(i=>CARDS[i].m===m).length===4)));
  if(G.daily)G.dealer=(G.round+1)%2;
- Object.assign(G,{song:owned(4)&&picks().song||pickSong(G.song),deck:d,hand:h,field:f,cap:[[],[]],best:[0,0],koi:[false,false],turn:G.dealer,drawn:null,over:false,turnMoves:[],fresh:[],tone:"",after:null,msg:""});
+ Object.assign(G,{song:owned(4)&&picks().song||pickSong(G.song),deck:d,hand:h,field:f,cap:[[],[]],best:[0,0],cheered:[],fxWait:0,koi:[false,false],turn:G.dealer,drawn:null,over:false,turnMoves:[],fresh:[],tone:"",after:null,msg:""});
  log(`${who(G.dealer)} deals first. Your hand: ${h[0].map(label).join(", ")}. Field: ${f.map(label).join(", ")}`);
  clearFx();sel=choose=null;busy=false;G.slots=[];sortAll();save();render();next();
 }
@@ -682,6 +694,8 @@ function check(p){
  const pts=total(G.cap[p]),out=!G.hand[p].length;
  if(pts>G.best[p]){
   G.best[p]=pts;
+  // runs after the result or Koi Koi box opens, so it shows on top
+  if(p===0)setTimeout(()=>{G.fxWait=celebrate()},0);
   if(out||stage()===1)return stop(p);
   if(p===1){
    const left=G.hand[1].length,close=near(0);
@@ -691,9 +705,9 @@ function check(p){
  }
  pass();
 }
-function shout(){
- const to=$("score").querySelectorAll(".bubble"),b=to[to.length-1];if(!b||still())return;
- const big=document.createElement("div");big.className="shout";big.textContent=`${who(1)}: Koi Koi!`;document.body.append(big);
+function shout(p=1){
+ const to=$("score").querySelectorAll(".bubble"),b=to[p?to.length-1:0];if(!b||still())return;
+ const big=document.createElement("div");big.className="shout"+(p?"":" b-"+chosen(BUBBLES,picks().bubble)[0]);big.textContent=`${who(p)}: Koi Koi!`;document.body.append(big);
  const r=rect(b),g=rect(big),dx=r.left+r.width/2-(g.left+g.width/2),dy=r.top+r.height/2-(g.top+g.height/2);
  big.animate([{transform:"scale(.3)",opacity:0},{transform:"scale(1.1)",opacity:1,offset:.12},{transform:"scale(1)",offset:.2},{transform:"scale(1)",offset:.75},{transform:`translate(${dx}px,${dy}px) scale(${r.width/g.width})`,opacity:.4}],{duration:1800,easing:"ease-in-out",fill:"forwards"}).onfinish=()=>big.remove();
 }
@@ -712,7 +726,7 @@ const breakdown=p=>yaku(G.cap[p]).map(([name,pts])=>`<div class="set"><div class
 function stop(p){
  const list=yaku(G.cap[p]);let pts=total(G.cap[p]);const notes=list.map(y=>`${y[0]} ${y[1]}`),base=pts,extra=[];
  if(pts>=7&&stage()===3){pts*=2;notes.push("7 or more, doubled");extra.push("7 or more, doubled")}
- sfx("win");if(p===0)tally(list);
+ sfx("win");if(p===0){tally(list);setTimeout(()=>play(chosen(WINS,picks().win)[0],"",G.fxWait||0),5);}
  G.scores[p]+=pts;G.over=true;G.dealer=p;G.result={winner:p,pts,text:(extra.length?`<p class="math">${base} points × ${pts/base} (7 or more Bonus) = <b>${pts} points</b></p>`:"")+breakdown(p)};
  log(`${who(p)} ${p===0?"stop":"stops"} for ${pts} (${notes.join("; ")})`);busy=false;save();bank();render();showResult();
 }
@@ -1184,7 +1198,7 @@ function askKoi(){
  modal("Koi Koi?",breakdown(0)+(help&&!G.learn?advice():"")+sum+`${G.learn?`<p>Stop takes these points and ends the round. Koi Koi keeps playing for more, but if the computer scores first you get nothing this round.</p>`:""}`,[
   ["Look at Board",()=>{render();const s=$("status"),n=document.createElement("button");n.textContent="Back to Decision Page";n.className="go";n.onclick=askKoi;s.textContent="";s.append(n)}],
   [`Stop and Score ${worth}`,()=>{G.asking=false;stop(0)}],
-  ["Koi Koi",()=>{G.asking=false;G.koi[0]=true;log("You called Koi Koi");pass()},true]],true);
+  ["Koi Koi",()=>{G.asking=false;G.koi[0]=true;log("You called Koi Koi");pass();shout(0)},true]],true);
  dlg.lastChild.classList.add("thirds");
 }
 function showResult(){
@@ -1263,10 +1277,10 @@ const store=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){r
 const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const OPP=[
  {name:"Aki",title:"Aki the Gambler",about:"Always calls Koi Koi",reward:"Blue card back",level:0,flip:.4,move:()=>chooseMove(1,0),stops:()=>false},
- {name:"Hana",title:"Hana the Banker",about:"Takes the points and stops early",reward:"Blue table",level:1,flip:.38,move:()=>bestMove(1),stops:()=>true},
+ {name:"Hana",title:"Hana the Banker",about:"Takes the points and stops early",reward:"Gold coins win effect",level:1,flip:.38,move:()=>bestMove(1),stops:()=>true},
  {name:"Kenji",title:"Kenji the Collector",about:"Hunts Brights and viewing sets",reward:"Green card back",level:1,flip:.3,stops:pts=>pts>=6,
   move:()=>{const prized=i=>CARDS[i].t==="B"||["Sake cup","Curtain","Moon"].includes(CARDS[i].name),w=m=>m.s+(matches(m.id).length&&[m.id,...(m.pick!=null?[m.pick]:matches(m.id))].some(prized)?60:0);return advancedMove(1).all.reduce((a,b)=>w(b)>w(a)?b:a)}},
- {name:"Yumi",title:"Yumi the Blocker",about:"Takes the cards you need",reward:"Plum table",level:1,flip:.2,move:()=>advancedMove(1),stops:pts=>takesPoints(1,1,pts)},
+ {name:"Yumi",title:"Yumi the Blocker",about:"Takes the cards you need",reward:"Fireworks win effect",level:1,flip:.2,move:()=>advancedMove(1),stops:pts=>takesPoints(1,1,pts)},
  {name:"The Oyabun",title:"Boss: The Oyabun",about:"Plays every card to win",reward:"Gold card back and you pick the song",level:2,flip:0,move:()=>searchMove(1),stops:pts=>takesPoints(1,2,pts)}];
 const foe=()=>G&&G.opp!=null?OPP[G.opp]:null;
 const LAD="koikoi-ladder",DAY="koikoi-daily",STA="koikoi-stats",PICK="koikoi-picks",DK="koikoi6-today";
@@ -1275,27 +1289,86 @@ const picks=()=>store(PICK,{});
 const BACKS=[["red","Red",null,"repeating-linear-gradient(45deg,#8d241d 0 6px,#a32d24 6px 12px)"],["blue","Blue",0,"radial-gradient(circle,#9cc3ff 2px,#0000 3px) 0 0/12px 12px,#1d3f73"],["green","Green",2,"repeating-linear-gradient(-45deg,#14503a 0 5px,#1f7053 5px 10px)"],["gold","Gold",4,"repeating-conic-gradient(#f2c14e 0 25%,#b8862a 0 50%) 0 0/14px 14px"],
  ["violet","Violet",["Purple Ribbons",30],"repeating-linear-gradient(90deg,#4b1d63 0 6px,#7a2f9e 6px 12px)"],
  ["forest","Forest",["Boar, deer, butterflies",50],"repeating-radial-gradient(circle at 50% 100%,#2f4a1c 0 6px,#5c7a2e 6px 12px)"],
- ["moon","Moon",["Four brights",20],"radial-gradient(circle at 50% 32%,#fbf3cf 0 15px,#0000 16px),#141a3a"]];
-const TABLES=[["green","Green",null,"#1f4d3f","#183c31"],["blue","Blue",1,"#1f3f5f","#172f48"],["plum","Plum",3,"#4a2a52","#37203d"],["night","Night",["Three brights",30],"#1b1f3b","#11142a"],
- ["crimson","Crimson",["Boar, deer, butterflies",15],"#5a1f24","#40151a"],
- ["ocean","Ocean",["Moon viewing",15],"#12505a","#0c3940"],
- ["sakura","Sakura",["Flower viewing",15],"#6b2f4a","#4e2036"],
- ["slate","Slate",["Poetry Ribbons",15],"#3a4450","#2a323b"],
- ["indigo","Indigo",["Purple Ribbons",15],"#2c2a6b","#1f1d4f"],
- ["walnut","Walnut",["Three brights",10],"#4d3423","#382518"],
- ["bamboo","Bamboo",["Boar, deer, butterflies",30],"#47561f","#333f15"],
- ["midnight","Midnight",["Moon viewing",30],"#101c3d","#0a132b"],
- ["ember","Ember",["Flower viewing",30],"#6e3415","#50240d"],
- ["charcoal","Charcoal",["Poetry Ribbons",30],"#2b2b2e","#1c1c1f"],
- ["wine","Wine",["Four brights",5],"#45102f","#310b21"],
- ["black-and-gold","Black and gold",["Four brights",10],"#1d1a12","#0f0d08"]];
+ ["moon","Moon",["Four brights",20],"radial-gradient(circle at 50% 32%,#fbf3cf 0 15px,#0000 16px),#141a3a"],
+ ["waves","Waves",["Ribbons",40],"radial-gradient(circle at 50% 100%,#0000 0 5px,#cfe6ff 5px 6px,#0000 6px 9px,#cfe6ff 9px 10px,#0000 10px) 0 0/20px 11px,#174a7c"],
+ ["checks","Checks",["Junk",60],"conic-gradient(#222 25%,#c9a45c 0 50%,#222 0 75%,#c9a45c 0) 0 0/12px 12px"],
+ ["sunburst","Sunburst",["Flower viewing",25],"repeating-conic-gradient(from 0deg at 50% 50%,#b3364f 0 10deg,#f3c9b0 10deg 20deg)"]];
+const TABLES=[["green","Green",null,"#1f4d3f","#183c31"],["blue","Blue",null,"#1f3f5f","#172f48"],["plum","Plum",null,"#4a2a52","#37203d"],["night","Night",null,"#1b1f3b","#11142a"],
+ ["crimson","Crimson",null,"#5a1f24","#40151a"],
+ ["ocean","Ocean",null,"#12505a","#0c3940"],
+ ["sakura","Sakura",null,"#6b2f4a","#4e2036"],
+ ["slate","Slate",null,"#3a4450","#2a323b"],
+ ["indigo","Indigo",null,"#2c2a6b","#1f1d4f"],
+ ["walnut","Walnut",null,"#4d3423","#382518"],
+ ["bamboo","Bamboo",null,"#47561f","#333f15"],
+ ["midnight","Midnight",null,"#101c3d","#0a132b"],
+ ["ember","Ember",null,"#6e3415","#50240d"],
+ ["charcoal","Charcoal",null,"#2b2b2e","#1c1c1f"],
+ ["wine","Wine",null,"#45102f","#310b21"],
+ ["black-and-gold","Black and gold",null,"#1d1a12","#0f0d08"],
+ ["dots","Dots",null,"#1f4d3f","#183c31","radial-gradient(#ffffff16 2px,#0000 3px) 0 0/16px 16px"],
+ ["tatami","Tatami",null,"#6f6a3a","#514d29","repeating-linear-gradient(0deg,#0000 0 3px,#0000001f 3px 4px),repeating-linear-gradient(90deg,#0000 0 30px,#ffffff12 30px 32px)"],
+ ["sea","Sea waves",null,"#1d4468","#15334f","radial-gradient(circle at 50% 100%,#0000 0 9px,#ffffff14 9px 11px,#0000 11px) 0 0/32px 18px"]];
 const NEED=[3,3,5,5,5]; // wins against each opponent before the prize is yours
 const owned=i=>i===null||(Array.isArray(i)?(store(STA,{}).sets?.[i[0]]?.n||0)>=i[1]:ladder().w[i]>=NEED[i]);
 const chosen=(list,id)=>list.find(x=>x[0]===id&&owned(x[2]))||list[0];
+// [id, name, how it is earned, value]
+const EDGES=[["black","Black",null,""],["red","Red",["Poetry Ribbons",10],"#c8372d"],["silver","Silver",["Moon viewing",10],"#c9d1da"],["jade","Jade",["Boar, deer, butterflies",20],"#2f9e77"],["gold","Gold",["Four brights",15],"#f2c14e"]];
+const WINS=[["petals","Petals",null],["confetti","Confetti",["Variety",30]],["coins","Gold coins",1],["lanterns","Lanterns",["Moon viewing",20]],["flash","Gold flash",["Three brights",20]],["fireworks","Fireworks",3]];
+const BUBBLES=[["classic","Classic",null],["comic","Comic burst",["Poetry Ribbons",20]],["ink","Ink",["Ribbons",25]],["blossom","Blossom",["Flower viewing",15]],["neon","Neon",["Boar, deer, butterflies",15]],["gold","Gold",["Junk",40]]];
+const TITLES=[["","None",null],["junk","Junk Collector",["Junk",75]],["poet","Poet",["Poetry Ribbons",25]],["moon","Moon Watcher",["Moon viewing",25]],["boar","Boar Tamer",["Boar, deer, butterflies",25]],["bright","Bright Hunter",["Three brights",25]],["oyabun","Oyabun Slayer",4]];
+// each set has its own effect, played when you make it
+const SETFX=[["Junk",25],["Variety",10],["Ribbons",10],["Boar, deer, butterflies",10],["Moon viewing",10],["Flower viewing",10],["Purple Ribbons",10],["Poetry Ribbons",10],["Three brights",10],["Rainy four brights",3],["Four brights",5],["Five brights",1],["Season",10]].map(([n,c])=>[n,n,[n,c]]);
+const title=()=>{const t=chosen(TITLES,picks().title);return t[0]?t[1]:""};
+const needText=i=>Array.isArray(i)?`${i[1]} ${i[0]}`:`${NEED[i]} wins vs ${OPP[i].name}`;
 function look(){
  const p=picks(),r=document.documentElement;if(!r?.style?.setProperty)return;
  r.style.setProperty("--back",chosen(BACKS,p.back)[3]);
- const t=chosen(TABLES,p.table);r.style.setProperty("--felt",t[3]);r.style.setProperty("--felt2",t[4]);
+ const t=chosen(TABLES,p.table);r.style.setProperty("--felt",t[3]);r.style.setProperty("--felt2",t[4]);r.style.setProperty("--pat",t[5]||"none");
+ const e=chosen(EDGES,p.edge)[3];if(e){r.style.setProperty("--edge",e);r.setAttribute("data-edge","1")}else{r.style.removeProperty("--edge");r.removeAttribute("data-edge")}
+}
+// pieces drawn over everything, including the result box
+const BITS={petals:["fall",["🌸"]],confetti:["fall",["#e8453c","#f2c14e","#4da3ff","#5fcf80","#b06ae0"]],coins:["fall",["🪙"]],lanterns:["rise",["🏮"]],flash:["burst",["✦","★"],"#f2c14e"],fireworks:["works",["#f2c14e","#ff6b5e","#6fd3ff","#c58bff"]],
+ "Junk":["fall",["🍂","🍁"]],"Variety":["across",["🦋","🐦"]],"Ribbons":["fall",["=#d5382f","=#2f62c9","=#d5382f"]],"Boar, deer, butterflies":["across",["🐗","🦌","🦋"]],"Moon viewing":["rise",["🌕","✨"]],"Flower viewing":["fall",["🌸","🌸","🍶"]],
+ "Purple Ribbons":["fall",["=#7a2f9e","=#9b4fc2"]],"Poetry Ribbons":["fall",["=#d5382f","=#f4efe2"]],"Three brights":["burst",["✦"],"#f2c14e"],"Rainy four brights":["fall",["💧","💧","☔"]],"Four brights":["burst",["✦","★","✨"],"#ffe08a"],"Five brights":["works",["#ffe08a","#f2c14e","#ff6b5e","#6fd3ff","#c58bff"]],"Season":["fall",["🍃","🌼","❄️"]]};
+function play(kind,label,after=0){
+ const def=BITS[kind];if(!def||still()||!document.body?.animate)return 0;
+ const[how,bits,tint]=def,W=innerWidth,H=innerHeight,ms=2200;
+ setTimeout(()=>{
+  const box=document.createElement("div");box.className="fx";box.setAttribute("popover","manual");document.body.append(box);
+  try{box.showPopover()}catch(e){}
+  const piece=(text,x,y,size)=>{const n=document.createElement("span");n.style.left=x+"px";n.style.top=y+"px";
+   if(text[0]==="="){n.style.cssText+=`;width:${size*.45}px;height:${size*1.5}px;background:${text.slice(1)};clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%)`}
+   else if(text[0]==="#"){n.style.cssText+=`;width:${size*.4}px;height:${size*.6}px;background:${text}`}
+   else{n.textContent=text;n.style.fontSize=size+"px"}
+   box.append(n);return n};
+  const rnd=(a,b)=>a+Math.random()*(b-a),one=i=>bits[i%bits.length];
+  if(how==="fall"||how==="rise"){const up=how==="rise";for(let i=0;i<(up?18:40);i++){const n=piece(one(i),rnd(0,W-30),up?H:-60,rnd(20,34));
+    n.animate([{transform:"translate(0,0) rotate(0)",opacity:1},{transform:`translate(${rnd(-70,70)}px,${(up?-1:1)*(H+100)}px) rotate(${up?rnd(-20,20):rnd(-360,360)}deg)`,opacity:.9}],{duration:rnd(1400,ms),delay:rnd(0,500),fill:"both",easing:up?"ease-out":"ease-in"})}}
+  if(how==="across")for(let i=0;i<12;i++){const y=rnd(H*.15,H*.75),n=piece(one(i),-60,y,rnd(34,52));
+    n.animate([{transform:"translate(0,0) scaleX(-1)"},{transform:`translate(${W/2}px,${rnd(-50,50)}px) scaleX(-1)`},{transform:`translate(${W+120}px,0) scaleX(-1)`}],{duration:rnd(1300,1900),delay:i*80,fill:"both"})}
+  if(how==="burst"){const f=piece("",0,0,0);f.style.cssText=`left:0;top:0;width:100%;height:100%;background:radial-gradient(circle,${tint}cc,#0000 65%)`;
+    f.animate([{opacity:0},{opacity:1,offset:.2},{opacity:0}],{duration:1100,fill:"both"});
+    for(let i=0;i<34;i++){const a=rnd(0,6.3),d=rnd(90,Math.max(W,H)*.55),n=piece(one(i),W/2,H*.42,rnd(18,38));n.style.color=tint;
+     n.animate([{transform:"translate(0,0) scale(.2)",opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) scale(1.2)`,opacity:0}],{duration:rnd(900,1600),delay:rnd(0,300),fill:"both",easing:"ease-out"})}}
+  if(how==="works")for(let k=0;k<5;k++){const x=rnd(W*.15,W*.85),y=rnd(H*.15,H*.6),c=bits[k%bits.length];
+    for(let i=0;i<22;i++){const a=i/22*6.283,d=rnd(60,130),n=piece("",x,y,0);n.style.cssText+=`;width:7px;height:7px;border-radius:50%;background:${c};box-shadow:0 0 8px ${c}`;
+     n.animate([{transform:"translate(0,0)",opacity:0},{transform:"translate(0,0)",opacity:1,offset:.05},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+30}px)`,opacity:0}],{duration:1100,delay:k*280,fill:"both",easing:"ease-out"})}}
+  if(label){const t=document.createElement("b");t.textContent=label;box.append(t);
+   t.animate([{transform:"translate(-50%,0) scale(.4)",opacity:0},{transform:"translate(-50%,0) scale(1.08)",opacity:1,offset:.15},{transform:"translate(-50%,0) scale(1)",opacity:1,offset:.8},{transform:"translate(-50%,0)",opacity:0}],{duration:ms,fill:"both"})}
+  setTimeout(()=>box.remove(),ms+500);
+ },after);
+ return ms;
+}
+// plays the effects you have earned for sets you just made
+function celebrate(){
+ if(G.learn)return;
+ const off=picks().off||{};let wait=0;
+ for(const[name]of yaku(G.cap[0])){
+  const n=setName(name);if(G.cheered?.includes(n))continue;(G.cheered??=[]).push(n);
+  const fx=SETFX.find(x=>x[0]===n);if(owned(fx[2])&&!off[n])wait+=play(n,name.replace(/ \(.*/,""),wait);
+ }
+ return wait;
 }
 // the same shuffle for everyone on a given day
 const today=(off=0)=>{const d=new Date();d.setDate(d.getDate()+off);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
@@ -1343,15 +1416,21 @@ function ladderPage(){
   return `<div class="box${i===next?" cur":""}"><b class="nm2">${o.title}</b><div class="dimt">${o.about}</div><div class="earn">${l.w[i]>=NEED[i]?`${o.reward} earned`:`${o.reward} at ${NEED[i]} wins (${l.w[i]}/${NEED[i]})`}${l.w[i]+l.l[i]?` · Record ${l.w[i]}-${l.l[i]}`:""}</div><button class="${i===next?"go":""}" data-play="${i}">Play ${o.name}, 6 rounds</button></div>`}).join("")+
   `<div class="nav"><button data-go="collection">Collection</button><button data-go="daily">Daily challenge</button><button data-go="stats">Stats</button></div>`,"close");
 }
+let colTab="goals";
 function collectionPage(){
- const sets=store(STA,{}).sets||{},p=picks(),l=ladder();let cleared=0,total=0;
+ const sets=store(STA,{}).sets||{},p=picks();let cleared=0,total=0;
+ const prizes=[...BACKS.map(x=>[x,"card back"]),...EDGES.map(x=>[x,"border"]),...WINS.map(x=>[x,"win effect"]),...BUBBLES.map(x=>[x,"bubble"]),...TITLES.map(x=>[x,"title"]),...SETFX.map(x=>[x,"effect"])];
  const cells=SETS.map(n=>{
   const have=sets[n]?.n||0,g=goalsFor(n),done=g.filter(x=>have>=x).length,next=g[done];cleared+=done;total+=g.length;
-  const prize=[...BACKS.map(x=>[x,"card back"]),...TABLES.map(x=>[x,"table"])].filter(([x])=>Array.isArray(x[2])&&x[2][0]===n&&have<x[2][1]).sort((a,b)=>a[0][2][1]-b[0][2][1])[0];
-  return `<div class="set2${done?" got":""}"><b>${n}</b>${next?`${have} / ${next}`:`${have} · All cleared`}<i><u style="width:${next?Math.min(100,have/next*100):100}%"></u></i><span class="stars">${"★".repeat(done)}${"☆".repeat(g.length-done)}</span>${prize?`<em>${prize[0][1]} ${prize[1]} at ${prize[0][2][1]}</em>`:""}</div>`}).join("");
- const row=(list,key,cls)=>`<div class="sw ${cls}">${list.map(x=>owned(x[2])?`<button class="${chosen(list,p[key])[0]===x[0]?"on":""}" style="background:${x[3]}" data-pick="${key}:${x[0]}" aria-label="${x[1]}"></button>`:`<button disabled>${Array.isArray(x[2])?`${x[2][1]} ${x[2][0]}`:`${NEED[x[2]]} wins vs ${OPP[x[2]].name}`}</button>`).join("")}</div>`;
- draw(`<h1>Collection</h1><div class="dimt">${cleared} of ${total} goals cleared</div><div class="two">${cells}</div><h2>Card backs</h2>${row(BACKS,"back","")}<h2>Table</h2>${row(TABLES,"table","tb")}`+
-  (owned(4)?`<h2>Song</h2><select id="songPick">${["",...SONGS].map(x=>`<option value="${x}"${(p.song||"")===x?" selected":""}>${x?x.replace("calm","Koi Koi").replace(/-/g," "):"Random"}</option>`).join("")}</select>`:""),"ladder");
+  const prize=prizes.filter(([x])=>Array.isArray(x[2])&&x[2][0]===n&&have<x[2][1]).sort((a,b)=>a[0][2][1]-b[0][2][1])[0];
+  return `<div class="set2${done?" got":""}"><b>${n}</b>${next?`${have} / ${next}`:`${have} · All cleared`}<i><u style="width:${next?Math.min(100,have/next*100):100}%"></u></i><span class="stars">${"★".repeat(done)}${"☆".repeat(g.length-done)}</span>${prize?`<em>${prize[1]==="effect"?"Effect":`${prize[0][1]} ${prize[1]}`} at ${prize[0][2][1]}</em>`:""}</div>`}).join("");
+ const swatch=(list,key,cls,paint)=>`<div class="sw ${cls}">${list.map(x=>owned(x[2])?`<button class="${chosen(list,p[key])[0]===x[0]?"on":""}" style="${paint(x)}" data-pick="${key}:${x[0]}" aria-label="${x[1]}"></button>`:`<button disabled>${needText(x[2])}</button>`).join("")}</div>`;
+ const names=(list,key)=>`<div class="pick2">${list.map(x=>owned(x[2])?`<button class="${chosen(list,p[key])[0]===x[0]?"on":""}" data-pick="${key}:${x[0]}">${x[1]}</button>`:`<button disabled>${x[1]}<small>${needText(x[2])}</small></button>`).join("")}</div>`;
+ const fx=`<div class="pick2">${SETFX.map(x=>owned(x[2])?`<button class="${p.off?.[x[0]]?"":"on"}" data-fx="${x[0]}">${x[1]}<small>${p.off?.[x[0]]?"Off":"On"}</small></button>`:`<button disabled>${x[1]}<small>${x[2][1]===1?"Make it once":`Make it ${x[2][1]} times`}</small></button>`).join("")}</div>`;
+ const rewards=`<h2>Set effects</h2>${fx}<h2>Win effects</h2>${names(WINS,"win")}<h2>Koi Koi bubbles</h2>${names(BUBBLES,"bubble")}<h2>Titles</h2>${names(TITLES,"title")}<h2>Card backs</h2>${swatch(BACKS,"back","",x=>`background:${x[3]}`)}<h2>Card borders</h2>${swatch(EDGES,"edge","",x=>`background:#fbf7ec;box-shadow:inset 0 0 0 6px ${x[3]||"#2a2420"}`)}<h2>Table</h2>${swatch(TABLES,"table","tb",x=>`background:${x[5]?x[5].replace(/\),(?=repeating)/g,"),")+",":""}${x[3]}`)}`+
+  (owned(4)?`<h2>Song</h2><select id="songPick">${["",...SONGS].map(x=>`<option value="${x}"${(p.song||"")===x?" selected":""}>${x?x.replace("calm","Koi Koi").replace(/-/g," "):"Random"}</option>`).join("")}</select>`:"");
+ draw(`<h1>Collection</h1>${title()?`<div class="dimt">${title()}</div>`:""}<div class="pills">${[["goals","Goals"],["rewards","Rewards"]].map(([k,n])=>`<button class="${colTab===k?"go":""}" data-tab="${k}">${n}</button>`).join("")}</div>`+
+  (colTab==="goals"?`<div class="dimt">${cleared} of ${total} goals cleared</div><div class="two">${cells}</div>`:rewards),"ladder");
  const pickBox=$("songPick");if(pickBox)pickBox.onchange=()=>{keep(PICK,{...picks(),song:pickBox.value})};
 }
 function dailyPage(){
@@ -1372,11 +1451,13 @@ function historyPage(){
 let statLen=6;
 function statsPage(){
  const st=store(STA,{}),m=st.m||{},sets=st.sets||{},l=ladder();
- draw(`<h1>Stats</h1><div class="pills">${[3,6,9,12].map(n=>`<button class="${n===statLen?"go":""}" data-len="${n}">${n} rounds</button>`).join("")}</div>`+
+ draw(`<h1>Stats</h1>${title()?`<div class="dimt">${title()}</div>`:""}<div class="pills">${[3,6,9,12].map(n=>`<button class="${n===statLen?"go":""}" data-len="${n}">${n} rounds</button>`).join("")}</div>`+
   LEVELS.map((name,i)=>{const x=m[`${i}-${statLen}`];return `<div class="box"><b>${name}</b><div class="three"><span>Average score<b>${x?signed(Math.round(x.sum/x.n*10)/10):"-"}</b></span><span>Highest score<b>${x?signed(x.high):"-"}</b></span><span>Matches<b>${x?x.n:0}</b></span></div></div>`}).join("")+
   `<h2>Opponents</h2>`+OPP.map((o,i)=>{const open=i===0||i===OPP.length-1||l.w[i-1]>0||l.w[i]>0;return `<div class="box"><b>${open?o.name:"Locked"}</b><div class="three"><span>Times beaten<b>${l.w[i]}</b></span><span>Largest win<b>${l.big[i]?signed(l.big[i]):"-"}</b></span></div></div>`}).join("")+
   `<h2>Times you made each set</h2><div>${SETS.map(n=>`<div class="ln"><span>${n}</span><b>${sets[n]?.n||0}</b></div>`).join("")}</div>`,"ladder");
 }
+// keeps your place when a pick changes
+const redraw=()=>{const y=page().scrollTop;collectionPage();page().scrollTop=y};
 const PAGES={history:historyPage,ladder:ladderPage,collection:collectionPage,daily:dailyPage,stats:statsPage,close:closePage};
 function playLadder(i){page().hidden=true;token++;newGame(6,false,{opp:i,level:OPP[i].level})}
 function playDaily(){
@@ -1391,8 +1472,13 @@ page().addEventListener?.("click",async e=>{
  if(d.play!=null)return playLadder(+d.play);
  if(d.daily)return playDaily();
  if(d.len){statLen=+d.len;return statsPage()}
- if(d.pick){const[k,v]=d.pick.split(":");keep(PICK,{...picks(),[k]:v});look();return collectionPage()}
- if(d.copy){const r=store(DAY,{})[d.copy],text=`Koi Koi daily challenge ${dayName(d.copy)}: ${signed(r.d)} (${r.sets.join(", ")||"no sets"})`;
+ if(d.tab){colTab=d.tab;return collectionPage()}
+ if(d.fx){const off={...picks().off};off[d.fx]=!off[d.fx];keep(PICK,{...picks(),off});if(!off[d.fx])play(d.fx,d.fx);return redraw()}
+ if(d.pick){const[k,v]=d.pick.split(":");keep(PICK,{...picks(),[k]:v});look();
+  if(k==="win")play(v,"");
+  if(k==="bubble"){const n=document.createElement("div");n.className="shout b-"+v;n.textContent="Koi Koi!";document.body.append(n);setTimeout(()=>n.remove(),1200)}
+  return redraw()}
+ if(d.copy){const r=store(DAY,{})[d.copy],text=`Koi Koi daily challenge ${dayName(d.copy)}: ${signed(r.d)} (${r.sets.join(", ")||"no sets"})${title()?`, ${title()}`:""}`;
   try{await navigator.clipboard.writeText(text);b.textContent="Copied"}catch(x){b.textContent=text}}
 });
 look();
