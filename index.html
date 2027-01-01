@@ -1535,7 +1535,7 @@ function dailyPage(){
  let streak=0;for(let i=doneOn(h,t).length?0:-1;doneOn(h,today(i)).length;i--)streak++;
  const cells=DAILIES.map(n=>{const r=h[dayKey(t,n)],run=store(runKey(n),null),open=run&&run.daily===t;
   const past=Object.keys(h).filter(k=>+(k.split("|")[1]||3)===n).map(k=>h[k].d),best=past.length?`<div class="dimt">Best ${signed(Math.max(...past))}</div>`:"";
-  return `<div class="box"><b>${n} Rounds</b>${r?`<div class="big">${signed(r.d)}</div><div class="dimt">${r.sets.join(", ")||"No sets"}</div>`:`<button class="go" data-daily="${n}">${open?"Continue":"Play"}</button>`}${best}</div>`}).join("");
+  return `<div class="box"><b>${n} Rounds</b>${r?`<div class="big">${signed(r.d)}</div>`:`<button class="go" data-daily="${n}">${open?"Continue":"Play"}</button>`}${best}</div>`}).join("");
  draw(`<h1>Daily challenge</h1><div class="dimt">${new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})}</div>
   <div class="days">${cells}</div>
   ${shown?`<button data-copy="${shown}">Copy ${shown===t?"today's":"yesterday's"} results to send Haley</button>`:""}
@@ -1544,7 +1544,7 @@ function dailyPage(){
 }
 function historyPage(){
  const h=store(DAY,{}),days=[...new Set(Object.keys(h).map(k=>k.split("|")[0]))].sort().reverse();
- draw(`<h1>History</h1>`+(days.map(t=>`<div class="box"><b>${longDay(t)}</b>${doneOn(h,t).map(n=>{const r=h[dayKey(t,n)];return `<div class="ln hist"><span>${n} Rounds${r.you!=null?` · You ${r.you}, computer ${r.cpu}`:""}</span><b>${signed(r.d)}</b></div><div class="dimt">${r.sets.join(", ")||"No sets"}</div>`}).join("")}</div>`).join("")||`<div class="dimt">No finished challenges yet</div>`),"daily");
+ draw(`<h1>History</h1>`+(days.map(t=>`<div class="box"><b>${longDay(t)}</b>${doneOn(h,t).map(n=>{const r=h[dayKey(t,n)];return `<div class="ln hist"><span>${n} Rounds${r.you!=null?` · You ${r.you}, computer ${r.cpu}`:""}</span><b>${signed(r.d)}</b></div>`}).join("")}</div>`).join("")||`<div class="dimt">No finished challenges yet</div>`),"daily");
 }
 let statLen=6;
 function statsPage(){
@@ -1596,7 +1596,7 @@ page().addEventListener?.("click",async e=>{
   if(k==="win")play(v,"");
   if(k==="bubble"){const n=document.createElement("div");n.className="shout b-"+v;n.textContent="Koi Koi!";document.body.append(n);setTimeout(()=>n.remove(),1200)}
   return redraw()}
- if(d.copy){const h=store(DAY,{}),text=`Koi Koi daily challenge ${dayName(d.copy)}\n`+doneOn(h,d.copy).map(n=>{const r=h[dayKey(d.copy,n)];return `${n} rounds: ${signed(r.d)} (${r.sets.join(", ")||"no sets"})`}).join("\n")+(title()?`\n${title()}`:"");
+ if(d.copy){const h=store(DAY,{}),text=`Koi Koi daily challenge ${dayName(d.copy)}\n`+doneOn(h,d.copy).map(n=>{const r=h[dayKey(d.copy,n)];return `${n} rounds: ${signed(r.d)}`}).join("\n")+(title()?`\n${title()}`:"");
   try{await navigator.clipboard.writeText(text);b.textContent="Copied"}catch(x){b.textContent=text}}
 });
 look();
