@@ -155,8 +155,8 @@ body{--f:56px}#field{grid-template-columns:repeat(9,var(--f));min-height:var(--f
 #coach.help{height:58px;box-sizing:border-box;overflow:hidden;padding:3px 8px;font-size:13px;line-height:17px}
 #bLearn.go{background:var(--gold);color:#222}
 .rec{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px;text-align:right}.rec td,.rec th{padding:2px 4px}.rec td:first-child{text-align:left}
-#bSound{position:relative}
-#bSound.off::after{content:"✕";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px;line-height:1;font-weight:700;color:#ff3b30;opacity:.9;pointer-events:none}
+#bSound,#bLearn{position:relative}
+#bSound.off::after,#bLearn.off::after{content:"✕";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px;line-height:1;font-weight:700;color:#ff3b30;opacity:.9;pointer-events:none}
 #season{display:flex;align-items:center;gap:6px;border:0;background:none;padding:0;line-height:1;font-size:14px;font-weight:700}#season[hidden]{display:none}
 #season .face{border:2px solid var(--line);border-radius:5px}
 @media (pointer:coarse) and (max-width:600px){header #round{flex-basis:100%}#score{width:calc(100% - 100px);height:1.35em;white-space:nowrap}#season{font-size:13px;bottom:2px}#season .face{width:24px;height:38px}
@@ -359,7 +359,12 @@ main .pile>div:nth-child(4)>.subline{position:absolute;right:4px;top:3px;margin:
 .card:not(.mini):not(#ohand *) .face{flex:none!important;width:calc(100% - 3px)!important;height:auto!important;aspect-ratio:50/84;align-self:center}
 .card:not(.mini):not(#ohand *) .m,.card:not(.mini):not(#ohand *) .t{flex:1 1 0!important;min-height:0;display:flex!important;align-items:center;justify-content:center;line-height:1!important;padding:0!important}
 .card:not(.mini):not(#ohand *) .face::after{box-shadow:0 0 0 .5px var(--edge,#2a2420)}
-.card:not(.mini):not(#ohand *) .m{position:relative;top:1.1px;z-index:1}
+.card:not(.mini):not(#ohand *) .m{position:relative;z-index:1}
+/* table, flipped card and hand use the same words and shape */
+.table #drawn .card{width:var(--f)!important;flex:none}
+:is(#hand,#field,#drawn,.ghost,#zoom) .card .m,.card.ghost .m{font-size:6px!important;letter-spacing:-.55px!important;overflow:visible!important}
+:is(#hand,#field,#drawn,.ghost,#zoom) .card .t,.card.ghost .t{font-size:6.3px!important;letter-spacing:-.4px!important}
+:is(#hand,#field,#drawn,.ghost,#zoom) .card[title*="Chrysanthemum"] .m,.card.ghost[title*="Chrysanthemum"] .m{font-size:5.9px!important;letter-spacing:-.6px!important}
 }
 /* captured cards: the card is exactly the picture, no coloured strips */
 .pile .card.mini{background:none!important;border:0!important;padding:0!important;overflow:visible;margin-right:2px!important}
@@ -404,11 +409,17 @@ html[data-edge] .card:not(.mini){border-color:var(--edge)}
 .pg .pick2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pg .pick2 button{font-size:13px;border:2px solid #ffffff44;background:var(--felt)}
 .pg .pick2 button.on{border-color:var(--gold)}.pg .pick2 button:disabled{background:none;border:1px dashed #ffffff55;color:#c9d6cc}.pg .pick2 small{display:block;font-size:11px;opacity:.8}
 .ng .more{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px}.ng .more button{color:var(--line);border-color:#0004}
+/* home screen app, upright phone: the system blurs a strip at the very top, so nothing sits in it */
+@media (display-mode:standalone) and (pointer:coarse) and (orientation:portrait) and (max-width:600px){
+body{padding-top:calc(env(safe-area-inset-top) + 40px);--ph:clamp(30px,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 564px)/4),58px)}
+body:has(#coach:not([hidden])){--ph:clamp(30px,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 620px)/4),58px)}
+#page{padding-top:calc(env(safe-area-inset-top) + 40px)}
+}
 </style>
 </head><body>
 <div id="page" hidden></div>
 <header><b id="round"></b><span id="score"></span><span id="season" hidden></span><span class="sp"></span>
-<button id="bSound" aria-label="Sound on">Sound</button><button id="bLearn">Learn</button><button id="bYaku">Points</button><button id="bLog" hidden>Log</button><button id="bCopy">Copy</button><button id="bNew">New game</button></header>
+<button id="bSound" aria-label="Sound on">Sound</button><button id="bLearn">Learn</button><button id="bYaku">Points</button><button id="bLog" hidden>Log</button><button id="bCol">Collection</button><button id="bNew">New game</button></header>
 <main>
 <div class="zone row" id="ohand"></div>
 <div class="zone pile" id="ocap"></div>
@@ -1006,7 +1017,7 @@ function zoom(title,list){
 }
 function render(){
  $("round").textContent=G.learn?`Practice ${G.round} of 3  ·  ${["Matching","Koi Koi","Full rules"][G.round-1]}`:`Round ${G.round} of ${rounds()}`;
- $("bLearn").textContent=G.learn?"Exit practice":help?"Learn on":"Learn off";$("bLearn").className=help&&!G.learn?"go":"";
+ $("bLearn").textContent=G.learn?"Exit practice":"Learn";$("bLearn").className=help||G.learn?"":"off";$("bLearn").setAttribute?.("aria-label",G.learn?"Exit practice":help?"Learn on":"Learn off");
  const sn=$("season");sn.hidden=stage()!==3;
  if(!sn.hidden){sn.title=`Season: ${MONTHS[G.round-1]}`;const got=q=>G.cap[q].filter(i=>CARDS[i].m===G.round-1).length,a=got(0),b=got(1);
   sn.innerHTML=`<span>Season:</span><span class="scol">${face(CARDS[(G.round-1)*4+3])}<span class="dots">${[0,1,2,3].map(i=>`<i class="${i<a?"you":i<a+b?"cpu":""}"></i>`).join("")}</span></span>`}
@@ -1212,23 +1223,6 @@ function advance(){
 // after the first copy in a round, send only the moves made since the last one
 const CK="koikoi6-copied";let copied=null;
 try{copied=JSON.parse(localStorage.getItem(CK))}catch(e){}
-const moves=()=>G.log.filter(l=>l.startsWith(`R${G.round}:`));
-function position(){
- const names=a=>a.map(label).join(", ")||"none",all=moves();
- if(copied&&copied.round===G.round&&copied.n<=all.length)return `Koi Koi update, round ${G.round}\nMy hand: ${names(G.hand[0])}\nField: ${names(G.field)}\n\nNew since last copy:\n${all.slice(copied.n).join("\n")||"nothing"}`;
- return `Koi Koi position, round ${G.round} of ${rounds()}\nScore: me ${G.scores[0]}, computer ${G.scores[1]}\nMy hand: ${names(G.hand[0])}\nField: ${names(G.field)}\nMy captured: ${names(G.cap[0])}\nComputer captured: ${names(G.cap[1])}\nCards left in deck: ${G.deck.length}, computer holds ${G.hand[1].length}\n\nThis round so far:\n${all.join("\n")}`;
-}
-$("bCopy").onclick=async()=>{
- const text=position(),n=moves().length,b=$("bCopy"),box=document.createElement("textarea");
- box.value=text;box.style.cssText="position:fixed;top:0;left:-9999px";document.body.append(box);box.select();
- let ok=false;try{ok=document.execCommand("copy")}catch(e){}
- box.remove();
- if(!ok){try{await navigator.clipboard.writeText(text);ok=true}catch(e){}}
- // only if the browser refuses both is there a box to copy from by hand
- if(!ok){modal("Press Ctrl+C",`<textarea readonly id="pt"></textarea>`,[["Close",resume]]);$("pt").value=text;$("pt").select()}
- copied={round:G.round,n};try{localStorage.setItem(CK,JSON.stringify(copied))}catch(e){}
- if(ok){b.textContent="Copied";setTimeout(()=>{b.textContent="Copy"},1200)}
-};
 function resume(){if(G.asking)askKoi();else if(G.over)showResult()}
 $("bLog").onclick=()=>{modal("Log",`<textarea readonly id="lg"></textarea>`,[["Close",resume,true]]);$("lg").value=G.log.join("\n")};
 // each set shown as the cards it takes
@@ -1416,7 +1410,8 @@ function ladderPage(){
   return `<div class="box${i===next?" cur":""}"><b class="nm2">${o.title}</b><div class="dimt">${o.about}</div><div class="earn">${l.w[i]>=NEED[i]?`${o.reward} earned`:`${o.reward} at ${NEED[i]} wins (${l.w[i]}/${NEED[i]})`}${l.w[i]+l.l[i]?` · Record ${l.w[i]}-${l.l[i]}`:""}</div><button class="${i===next?"go":""}" data-play="${i}">Play ${o.name}, 6 rounds</button></div>`}).join("")+
   `<div class="nav"><button data-go="collection">Collection</button><button data-go="daily">Daily challenge</button><button data-go="stats">Stats</button></div>`,"close");
 }
-let colTab="goals";
+let colTab="goals",colBack="ladder";
+$("bCol").onclick=()=>{openPage(collectionPage);colBack="close";redraw()};
 function collectionPage(){
  const sets=store(STA,{}).sets||{},p=picks();let cleared=0,total=0;
  const prizes=[...BACKS.map(x=>[x,"card back"]),...EDGES.map(x=>[x,"border"]),...WINS.map(x=>[x,"win effect"]),...BUBBLES.map(x=>[x,"bubble"]),...TITLES.map(x=>[x,"title"]),...SETFX.map(x=>[x,"effect"])];
@@ -1430,7 +1425,7 @@ function collectionPage(){
  const rewards=`<h2>Set effects</h2>${fx}<h2>Win effects</h2>${names(WINS,"win")}<h2>Koi Koi bubbles</h2>${names(BUBBLES,"bubble")}<h2>Titles</h2>${names(TITLES,"title")}<h2>Card backs</h2>${swatch(BACKS,"back","",x=>`background:${x[3]}`)}<h2>Card borders</h2>${swatch(EDGES,"edge","",x=>`background:#fbf7ec;box-shadow:inset 0 0 0 6px ${x[3]||"#2a2420"}`)}<h2>Table</h2>${swatch(TABLES,"table","tb",x=>`background:${x[5]?x[5].replace(/\),(?=repeating)/g,"),")+",":""}${x[3]}`)}`+
   (owned(4)?`<h2>Song</h2><select id="songPick">${["",...SONGS].map(x=>`<option value="${x}"${(p.song||"")===x?" selected":""}>${x?x.replace("calm","Koi Koi").replace(/-/g," "):"Random"}</option>`).join("")}</select>`:"");
  draw(`<h1>Collection</h1>${title()?`<div class="dimt">${title()}</div>`:""}<div class="pills">${[["goals","Goals"],["rewards","Rewards"]].map(([k,n])=>`<button class="${colTab===k?"go":""}" data-tab="${k}">${n}</button>`).join("")}</div>`+
-  (colTab==="goals"?`<div class="dimt">${cleared} of ${total} goals cleared</div><div class="two">${cells}</div>`:rewards),"ladder");
+  (colTab==="goals"?`<div class="dimt">${cleared} of ${total} goals cleared</div><div class="two">${cells}</div>`:rewards),colBack);
  const pickBox=$("songPick");if(pickBox)pickBox.onchange=()=>{keep(PICK,{...picks(),song:pickBox.value})};
 }
 function dailyPage(){
@@ -1468,7 +1463,7 @@ function playDaily(){
 }
 page().addEventListener?.("click",async e=>{
  const b=e.target.closest("button");if(!b||b.disabled)return;const d=b.dataset;
- if(d.go)return PAGES[d.go]();
+ if(d.go){if(d.go==="collection")colBack="ladder";return PAGES[d.go]()}
  if(d.play!=null)return playLadder(+d.play);
  if(d.daily)return playDaily();
  if(d.len){statLen=+d.len;return statsPage()}
