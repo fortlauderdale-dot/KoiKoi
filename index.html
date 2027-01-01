@@ -1033,7 +1033,9 @@ function piles(n,cap){fill(n,[["C","Junk"],["R","Ribbons"],["A","Variety"],["B",
 function subline(t,list,waiting,other){
  const blocked=(html,set)=>other.some(n=>set.includes(n))?`<span class="no">${html}</span>`:html;
  const names=list.map(i=>CARDS[i].name),count=x=>names.filter(n=>n===x).length;
- if(t==="R")return [["Poetry","Poetry Ribbon"],["Purple","Purple Ribbon"]].filter(([,x])=>count(x)).map(([l,x])=>blocked(`${l} ${count(x)}/3`,[x])).join(" · ");
+ // Poetry is always first and Purple second; the one you don't have yet keeps its spot
+ if(t==="R"){const pair=[["Poetry","Poetry Ribbon"],["Purple","Purple Ribbon"]],hide=(on,h)=>on?h:`<span style="visibility:hidden">${h}</span>`;
+  return pair.some(([,x])=>count(x))?pair.map(([l,x])=>hide(count(x),blocked(`${l} ${count(x)}/3`,[x]))).join(hide(pair.every(([,x])=>count(x))," · ")):""}
  if(t==="A"){const set=[["Boar","Boar"],["Deer","Deer"],["Bfly","Butterflies"]];return set.some(([,x])=>count(x))?blocked(set.map(([l,x])=>`<span class="${count(x)?"got":"need"}">${l}</span>`).join(" · "),set.map(y=>y[1])):""}
  return waiting?"Rain is 4th":"";
 }
@@ -1546,6 +1548,7 @@ const UPDATES=[["Week of December 28",[
  "Smarter tips that tell you when to save a sure score",
  "Fixed getting stuck after looking at the board",
  "New Paulownia art so it no longer looks like Wisteria",
+ "Season dots sit below the card, and Poetry and Purple stay in the same spot",
  "Learn mode, difficulty levels and 3 to 12 round games",
  "Music, sounds and a phone layout"]]];
 function updatesPage(){
