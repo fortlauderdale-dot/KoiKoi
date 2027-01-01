@@ -1031,10 +1031,12 @@ function el(id,cls,fn){
 }
 function fill(n,list){n.replaceChildren(...list)}
 // keeps cards that score together side by side
-const setOf=i=>{const n=CARDS[i].name;if(n==="Poetry Ribbon"||["Boar","Deer","Butterflies"].includes(n))return 0;if(n==="Purple Ribbon"||n==="Sake cup")return 1;return 2};
 // four fixed boxes so each kind always shows in the same spot
+// every box lines its cards up the same way every time: sets together, then by month
+const SHELF=["Moon","Curtain","Crane","Phoenix","Rain man","Poetry Ribbon","Purple Ribbon","Ribbon","Sake cup","Boar","Deer","Butterflies","Warbler","Cuckoo","Bridge","Geese","Swallow"];
+const shelf=(a,b)=>SHELF.indexOf(CARDS[a].name)-SHELF.indexOf(CARDS[b].name)||a-b;
 function piles(n,cap){fill(n,[["C","Junk"],["R","Ribbons"],["A","Variety"],["B","Brights"]].map(([t,title])=>{
- const list=cap.filter(i=>CARDS[i].t===t).sort((a,b)=>setOf(a)-setOf(b)||a-b);
+ const list=cap.filter(i=>CARDS[i].t===t).sort(shelf);
  const box=document.createElement("div"),head=document.createElement("h3"),cards=document.createElement("div");
  const rain=list.some(i=>CARDS[i].name==="Rain man"),non=list.length-(rain?1:0);
  // Rain man only counts once there are three other Brights
@@ -1562,7 +1564,7 @@ const UPDATES=[["Week of December 28",[
  "Captured cards fill the screen and land smoothly",
  "Smarter tips that tell you when to save a sure score",
  "Fixed getting stuck after looking at the board",
- "Daily challenges for 3, 6, 9 and 12 rounds",
+ "Daily challenges for 3, 6, 9 and 12 rounds","Cards you win line up in the same order every time",
  "Stats fit on one screen, and Collection counts toward the next prize",
  "New Paulownia art so it no longer looks like Wisteria",
  "Season dots sit below the card, and Poetry and Purple stay in the same spot",
