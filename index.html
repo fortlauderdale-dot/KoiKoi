@@ -387,7 +387,7 @@ main .pile>div:nth-child(4)>.subline{position:absolute;right:4px;top:3px;margin:
 .pg .set2.got{background:var(--card);color:var(--line)}
 .pg .set2 i{display:block;height:5px;margin:5px 0 3px;border-radius:3px;background:#8884;overflow:hidden}.pg .set2 i u{display:block;height:100%;background:var(--gold)}.pg .set2 .stars{letter-spacing:1px;color:#d99a1e}.pg .set2 em{display:block;font-style:normal;font-weight:700;margin-top:2px}
 .pg .sw{display:flex;gap:10px;flex-wrap:wrap}.pg .sw button{width:68px;height:108px;padding:0;border-radius:8px;border:3px solid transparent;color:var(--ink);font-size:11px}
-.pg .sw.tb button{width:80px;height:48px}.pg .sw button.on{border-color:var(--gold)}.pg .sw button:disabled{border:1px dashed #ffffff66;opacity:.8}
+.pg .sw.tb button{width:80px;height:52px}.pg .sw button:disabled{font-size:10px;line-height:1.2;padding:2px;color:var(--ink)}.pg .sw button.on{border-color:var(--gold)}.pg .sw button:disabled{border:1px dashed #ffffff66;opacity:.8}
 .pg .pills{display:flex;gap:8px}.pg .pills button{flex:1;font-size:13px;padding:6px 2px}.pg .pills button.go{color:var(--line)}
 .pg .three{display:flex;justify-content:space-between;margin-top:6px}.pg .three span{font-size:12px;color:#c9d6cc}.pg .three b{display:block;font-size:24px;color:var(--ink)}
 .pg .ln{display:flex;justify-content:space-between;font-size:14px;padding:5px 0;border-bottom:1px solid #ffffff22}
@@ -490,7 +490,7 @@ function deal(){
   var h=[d.splice(0,8),d.splice(0,8)],f=d.splice(0,8);
  }while([f,h[0],h[1]].some(z=>MONTHS.some((_,m)=>z.filter(i=>CARDS[i].m===m).length===4)));
  if(G.daily)G.dealer=(G.round+1)%2;
- Object.assign(G,{song:picks().song||pickSong(G.song),deck:d,hand:h,field:f,cap:[[],[]],best:[0,0],koi:[false,false],turn:G.dealer,drawn:null,over:false,turnMoves:[],fresh:[],tone:"",after:null,msg:""});
+ Object.assign(G,{song:owned(4)&&picks().song||pickSong(G.song),deck:d,hand:h,field:f,cap:[[],[]],best:[0,0],koi:[false,false],turn:G.dealer,drawn:null,over:false,turnMoves:[],fresh:[],tone:"",after:null,msg:""});
  log(`${who(G.dealer)} deals first. Your hand: ${h[0].map(label).join(", ")}. Field: ${f.map(label).join(", ")}`);
  clearFx();sel=choose=null;busy=false;G.slots=[];sortAll();save();render();next();
 }
@@ -1276,8 +1276,21 @@ const BACKS=[["red","Red",null,"repeating-linear-gradient(45deg,#8d241d 0 6px,#a
  ["violet","Violet",["Purple Ribbons",30],"repeating-linear-gradient(90deg,#4b1d63 0 6px,#7a2f9e 6px 12px)"],
  ["forest","Forest",["Boar, deer, butterflies",50],"repeating-radial-gradient(circle at 50% 100%,#2f4a1c 0 6px,#5c7a2e 6px 12px)"],
  ["moon","Moon",["Four brights",20],"radial-gradient(circle at 50% 32%,#fbf3cf 0 15px,#0000 16px),#141a3a"]];
-const TABLES=[["green","Green",null,"#1f4d3f","#183c31"],["blue","Blue",1,"#1f3f5f","#172f48"],["plum","Plum",3,"#4a2a52","#37203d"],["night","Night",["Three brights",30],"#1b1f3b","#11142a"]];
-const owned=i=>i===null||(Array.isArray(i)?(store(STA,{}).sets?.[i[0]]?.n||0)>=i[1]:ladder().w[i]>0);
+const TABLES=[["green","Green",null,"#1f4d3f","#183c31"],["blue","Blue",1,"#1f3f5f","#172f48"],["plum","Plum",3,"#4a2a52","#37203d"],["night","Night",["Three brights",30],"#1b1f3b","#11142a"],
+ ["crimson","Crimson",["Boar, deer, butterflies",15],"#5a1f24","#40151a"],
+ ["ocean","Ocean",["Moon viewing",15],"#12505a","#0c3940"],
+ ["sakura","Sakura",["Flower viewing",15],"#6b2f4a","#4e2036"],
+ ["slate","Slate",["Poetry Ribbons",15],"#3a4450","#2a323b"],
+ ["indigo","Indigo",["Purple Ribbons",15],"#2c2a6b","#1f1d4f"],
+ ["walnut","Walnut",["Three brights",10],"#4d3423","#382518"],
+ ["bamboo","Bamboo",["Boar, deer, butterflies",30],"#47561f","#333f15"],
+ ["midnight","Midnight",["Moon viewing",30],"#101c3d","#0a132b"],
+ ["ember","Ember",["Flower viewing",30],"#6e3415","#50240d"],
+ ["charcoal","Charcoal",["Poetry Ribbons",30],"#2b2b2e","#1c1c1f"],
+ ["wine","Wine",["Four brights",5],"#45102f","#310b21"],
+ ["black-and-gold","Black and gold",["Four brights",10],"#1d1a12","#0f0d08"]];
+const NEED=[3,3,5,5,5]; // wins against each opponent before the prize is yours
+const owned=i=>i===null||(Array.isArray(i)?(store(STA,{}).sets?.[i[0]]?.n||0)>=i[1]:ladder().w[i]>=NEED[i]);
 const chosen=(list,id)=>list.find(x=>x[0]===id&&owned(x[2]))||list[0];
 function look(){
  const p=picks(),r=document.documentElement;if(!r?.style?.setProperty)return;
@@ -1326,19 +1339,19 @@ function ladderPage(){
  const l=ladder();let next=OPP.findIndex((o,i)=>!l.w[i]);
  draw(`<h1>Opponent ladder</h1>`+OPP.map((o,i)=>{
   const open=i===0||l.w[i-1]>0,boss=i===OPP.length-1,won=l.w[i]>0;
-  if(!open)return `<div class="box lock"><b class="nm2">${boss?o.title:"Locked"}</b><div class="dimt">${boss?`Reward: ${o.reward}`:`Beat ${OPP[i-1].name} to reveal`}</div></div>`;
-  return `<div class="box${i===next?" cur":""}"><b class="nm2">${o.title}</b><div class="dimt">${o.about}</div><div class="earn">${won?`Beaten. ${o.reward} earned`:`Reward: ${o.reward}`}${l.w[i]+l.l[i]?` · Record ${l.w[i]}-${l.l[i]}`:""}</div><button class="${i===next?"go":""}" data-play="${i}">Play ${o.name}, 6 rounds</button></div>`}).join("")+
+  if(!open)return `<div class="box lock"><b class="nm2">${boss?o.title:"Locked"}</b><div class="dimt">${boss?`Reward: ${o.reward} at ${NEED[i]} wins`:`Beat ${OPP[i-1].name} to reveal`}</div></div>`;
+  return `<div class="box${i===next?" cur":""}"><b class="nm2">${o.title}</b><div class="dimt">${o.about}</div><div class="earn">${l.w[i]>=NEED[i]?`${o.reward} earned`:`${o.reward} at ${NEED[i]} wins (${l.w[i]}/${NEED[i]})`}${l.w[i]+l.l[i]?` · Record ${l.w[i]}-${l.l[i]}`:""}</div><button class="${i===next?"go":""}" data-play="${i}">Play ${o.name}, 6 rounds</button></div>`}).join("")+
   `<div class="nav"><button data-go="collection">Collection</button><button data-go="daily">Daily challenge</button><button data-go="stats">Stats</button></div>`,"close");
 }
 function collectionPage(){
  const sets=store(STA,{}).sets||{},p=picks(),l=ladder();let cleared=0,total=0;
  const cells=SETS.map(n=>{
   const have=sets[n]?.n||0,g=goalsFor(n),done=g.filter(x=>have>=x).length,next=g[done];cleared+=done;total+=g.length;
-  const prize=[...BACKS.map(x=>[x,"card back"]),...TABLES.map(x=>[x,"table"])].find(([x])=>Array.isArray(x[2])&&x[2][0]===n);
+  const prize=[...BACKS.map(x=>[x,"card back"]),...TABLES.map(x=>[x,"table"])].filter(([x])=>Array.isArray(x[2])&&x[2][0]===n&&have<x[2][1]).sort((a,b)=>a[0][2][1]-b[0][2][1])[0];
   return `<div class="set2${done?" got":""}"><b>${n}</b>${next?`${have} / ${next}`:`${have} · All cleared`}<i><u style="width:${next?Math.min(100,have/next*100):100}%"></u></i><span class="stars">${"★".repeat(done)}${"☆".repeat(g.length-done)}</span>${prize?`<em>${prize[0][1]} ${prize[1]} at ${prize[0][2][1]}</em>`:""}</div>`}).join("");
- const row=(list,key,cls)=>`<div class="sw ${cls}">${list.map(x=>owned(x[2])?`<button class="${chosen(list,p[key])[0]===x[0]?"on":""}" style="background:${x[3]}" data-pick="${key}:${x[0]}" aria-label="${x[1]}"></button>`:`<button disabled>Locked</button>`).join("")}</div>`;
+ const row=(list,key,cls)=>`<div class="sw ${cls}">${list.map(x=>owned(x[2])?`<button class="${chosen(list,p[key])[0]===x[0]?"on":""}" style="background:${x[3]}" data-pick="${key}:${x[0]}" aria-label="${x[1]}"></button>`:`<button disabled>${Array.isArray(x[2])?`${x[2][1]} ${x[2][0]}`:`${NEED[x[2]]} wins vs ${OPP[x[2]].name}`}</button>`).join("")}</div>`;
  draw(`<h1>Collection</h1><div class="dimt">${cleared} of ${total} goals cleared</div><div class="two">${cells}</div><h2>Card backs</h2>${row(BACKS,"back","")}<h2>Table</h2>${row(TABLES,"table","tb")}`+
-  (l.w[4]?`<h2>Song</h2><select id="songPick">${["",...SONGS].map(x=>`<option value="${x}"${(p.song||"")===x?" selected":""}>${x?x.replace("calm","Koi Koi").replace(/-/g," "):"Random"}</option>`).join("")}</select>`:""),"ladder");
+  (owned(4)?`<h2>Song</h2><select id="songPick">${["",...SONGS].map(x=>`<option value="${x}"${(p.song||"")===x?" selected":""}>${x?x.replace("calm","Koi Koi").replace(/-/g," "):"Random"}</option>`).join("")}</select>`:""),"ladder");
  const pickBox=$("songPick");if(pickBox)pickBox.onchange=()=>{keep(PICK,{...picks(),song:pickBox.value})};
 }
 function dailyPage(){
