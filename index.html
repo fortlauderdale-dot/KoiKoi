@@ -402,7 +402,7 @@ main .pile>div:nth-child(4)>.subline{position:absolute;right:4px;top:3px;margin:
 .pg .stats{display:flex;flex-direction:column;gap:6px}.pg .stats h2{margin:2px 0 0;font-size:16px}.pg .stats .box{padding:6px 10px}.pg .stats .three{margin-top:1px}.pg .stats .three b{font-size:19px;line-height:22px}.pg .stats .three span{font-size:11px;line-height:14px}
 .pg .stats .lv{display:flex;align-items:center;gap:8px}.pg .stats .lv>b{width:94px;flex:none;font-size:14px}.pg .stats .lv .three{flex:1;margin:0}
 .pg .foes{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pg .foes .box:last-child:nth-child(odd){grid-column:span 2}.pg .foes .box:last-child:nth-child(odd) .three{justify-content:space-around}
-.pg .cols{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}.pg .cols .ln{font-size:12px;padding:3px 0;gap:6px}
+.pg .cols{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}.pg .cols .ln{font-size:12px;padding:3px 0;gap:6px}.pg .cols .ln span{text-transform:capitalize}
 .pg .pills{display:flex;gap:8px}.pg .pills button{flex:1;font-size:13px;padding:6px 2px}.pg .pills button.go{color:var(--line)}
 .pg .three{display:flex;justify-content:space-between;margin-top:6px}.pg .three span{font-size:12px;color:#c9d6cc}.pg .three b{display:block;font-size:24px;color:var(--ink)}
 .pg .ln{display:flex;justify-content:space-between;font-size:14px;padding:5px 0;border-bottom:1px solid #ffffff22}
@@ -1507,7 +1507,9 @@ function collectionPage(){
  const cells=SETS.map(n=>{
   const have=sets[n]?.n||0,g=goalsFor(n),done=g.filter(x=>have>=x).length,next=g[done];cleared+=done;total+=g.length;
   const prize=prizes.filter(([x])=>Array.isArray(x[2])&&x[2][0]===n&&have<x[2][1]).sort((a,b)=>a[0][2][1]-b[0][2][1])[0];
-  return `<div class="set2${done?" got":""}"><b>${n}</b>${next?`${have} / ${next}`:`${have} · All cleared`}<i><u style="width:${next?Math.min(100,have/next*100):100}%"></u></i><span class="stars">${"★".repeat(done)}${"☆".repeat(g.length-done)}</span>${prize?`<em>${prize[1]==="effect"?"Effect":`${prize[0][1]} ${prize[1]}`} at ${prize[0][2][1]}</em>`:""}</div>`}).join("");
+  // one number per card: the next prize, or the next star once the prizes are won
+  const goal=prize?prize[0][2][1]:next;
+  return `<div class="set2${done?" got":""}"><b>${n}</b>${goal?`${have} / ${goal}`:`${have} · All cleared`}<i><u style="width:${goal?Math.min(100,have/goal*100):100}%"></u></i><span class="stars">${"★".repeat(done)}${"☆".repeat(g.length-done)}</span>${prize?`<em>${prize[1]==="effect"?"Set effect":`${prize[0][1]} ${prize[1]}`}</em>`:""}</div>`}).join("");
  const swatch=(list,key,cls,paint)=>`<div class="sw ${cls}">${list.map(x=>owned(x[2])?`<button class="${chosen(list,p[key])[0]===x[0]?"on":""}" style="${paint(x)}" data-pick="${key}:${x[0]}" aria-label="${x[1]}"></button>`:`<button disabled>${needText(x[2])}</button>`).join("")}</div>`;
  const names=(list,key)=>`<div class="pick2">${list.map(x=>owned(x[2])?`<button class="${chosen(list,p[key])[0]===x[0]?"on":""}" data-pick="${key}:${x[0]}">${x[1]}</button>`:`<button disabled>${x[1]}<small>${needText(x[2])}</small></button>`).join("")}</div>`;
  const fx=`<div class="pick2">${SETFX.map(x=>owned(x[2])?`<button class="${p.off?.[x[0]]?"":"on"}" data-fx="${x[0]}">${x[1]}<small>${p.off?.[x[0]]?"Off":"On"}</small></button>`:`<button disabled>${x[1]}<small>${x[2][1]===1?"Make it once":`Make it ${x[2][1]} times`}</small></button>`).join("")}</div>`;
@@ -1553,6 +1555,7 @@ const UPDATES=[["Week of December 28",[
  "Captured cards fill the screen and land smoothly",
  "Smarter tips that tell you when to save a sure score",
  "Fixed getting stuck after looking at the board",
+ "Stats fit on one screen, and Collection counts toward the next prize",
  "New Paulownia art so it no longer looks like Wisteria",
  "Season dots sit below the card, and Poetry and Purple stay in the same spot",
  "Learn mode, difficulty levels and 3 to 12 round games",
