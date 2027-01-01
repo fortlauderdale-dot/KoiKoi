@@ -366,7 +366,34 @@ main .pile>div:nth-child(4)>.subline{position:absolute;right:4px;top:3px;margin:
 .pile .card.mini .face{flex:none!important;margin-top:2px!important;height:calc(100% - 4px)!important;width:auto!important;aspect-ratio:50/84}
 .pile .card.mini .face::after{box-shadow:0 0 0 1px #2a2420}
 </style>
+<style>
+/* ladder, collection, daily deal and stats screens */
+.back{background:var(--back,repeating-linear-gradient(45deg,#8d241d 0 6px,#a32d24 6px 12px))}
+#page{position:fixed;inset:0;z-index:45;overflow:auto;background:var(--felt2);color:var(--ink);padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 16px);-webkit-overflow-scrolling:touch}
+#page[hidden]{display:none}
+.pg{max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:10px;min-height:100%}
+.pg h1{margin:0;font-size:26px}.pg h2{margin:8px 0 0;font-size:18px}.pg .dimt{color:#c9d6cc;font-size:13px}
+.pg button{min-height:44px}
+.pg .bk{align-self:flex-start;border:0;padding:0;color:var(--gold);font-size:15px}
+.pg .box{background:var(--felt);border-radius:12px;padding:12px 14px}
+.pg .box.cur{background:var(--card);color:var(--line);border:3px solid var(--gold)}.pg .box.cur .dimt{color:var(--line)}
+.pg .box.lock{background:none;border:1px dashed #ffffff66;color:#c9d6cc}
+.pg .box b.nm2{font-size:17px}.pg .earn{color:var(--gold);font-size:12px;margin-top:4px}.pg .cur .earn{color:var(--line)}
+.pg .box button{width:100%;margin-top:8px}
+.pg .box button.go{font-weight:700}.pg .box button:disabled{opacity:.6}
+.pg .nav{margin-top:auto;display:flex;gap:8px;padding-top:8px}.pg .nav button{flex:1}
+.pg .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pg .set2{border-radius:10px;padding:8px 10px;background:var(--felt);color:#c9d6cc;font-size:12px}.pg .set2 b{display:block;font-size:14px}
+.pg .set2.got{background:var(--card);color:var(--line)}
+.pg .sw{display:flex;gap:10px;flex-wrap:wrap}.pg .sw button{width:68px;height:108px;padding:0;border-radius:8px;border:3px solid transparent;color:var(--ink);font-size:11px}
+.pg .sw.tb button{width:80px;height:48px}.pg .sw button.on{border-color:var(--gold)}.pg .sw button:disabled{border:1px dashed #ffffff66;opacity:.8}
+.pg .pills{display:flex;gap:8px}.pg .pills button{flex:1;font-size:13px;padding:6px 2px}.pg .pills button.go{color:var(--line)}
+.pg .three{display:flex;justify-content:space-between;margin-top:6px}.pg .three span{font-size:12px;color:#c9d6cc}.pg .three b{display:block;font-size:24px;color:var(--ink)}
+.pg .ln{display:flex;justify-content:space-between;font-size:14px;padding:5px 0;border-bottom:1px solid #ffffff22}
+.ng .more{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px}.ng .more button{color:var(--line);border-color:#0004}
+</style>
 </head><body>
+<div id="page" hidden></div>
 <header><b id="round"></b><span id="score"></span><span id="season" hidden></span><span class="sp"></span>
 <button id="bSound" aria-label="Sound on">Sound</button><button id="bLearn">Learn</button><button id="bYaku">Points</button><button id="bLog" hidden>Log</button><button id="bCopy">Copy</button><button id="bNew">New game</button></header>
 <main>
@@ -415,10 +442,10 @@ const total=c=>yaku(c).reduce((s,y)=>s+y[1],0);
 const face=c=>`<span class="face" style="--p:${((c.id%8)*56+3)/398*100}% ${(Math.floor(c.id/8)*90+3)/456*100}%"></span>`;
 const KEY="koikoi6-v1";let G,busy=false,sel=null,choose=null;
 const slot=learn=>learn?KEY+"-learn":KEY,MK="koikoi-mode",SEEN="koikoi-intro";
-const save=()=>{try{localStorage.setItem(slot(G.learn),JSON.stringify(G))}catch(e){}};
+const save=()=>{try{localStorage.setItem(G.daily?"koikoi6-today":slot(G.learn),JSON.stringify(G))}catch(e){}};
 const stage=()=>G.learn?G.round:3; // practice 1: matching, 2: Koi Koi, 3: full rules
 const log=s=>{G.log.push(`R${G.round}: ${s}`)};
-const who=p=>p===0?"You":"Computer";
+const who=p=>p===0?"You":foe()?.name||"Computer";
 // lifetime total lives apart from the game, so starting over never erases it
 const LK="koikoi-lifetime";let life=0;
 try{life=Number(localStorage.getItem(LK))||0}catch(e){}
@@ -430,7 +457,8 @@ for(let i=0;i<3;i++)records[i]??={net:0,w:0,l:0,t:0};
 const recordTable=()=>`<table class="rec"><tr><th></th><th>Points</th><th>Wins</th><th>Losses</th><th>Ties</th></tr>${records.map((r,i)=>`<tr><td>${["Beginner","Intermediate","Advanced"][i]}</td><td>${signed(r.net)}</td><td>${r.w}</td><td>${r.l}</td><td>${r.t}</td></tr>`).join("")}</table>`;
 function bank(){
  if(G.learn||!G.over||G.round!==rounds()||G.counted)return;
- G.counted=true;const d=G.scores[0]-G.scores[1],r=records[G.level??1];life+=d;r.net+=d;r[d>0?"w":d<0?"l":"t"]++;
+ G.counted=true;const d=G.scores[0]-G.scores[1],r=records[G.level??1];life+=d;finished(d);
+ if(G.opp==null&&!G.daily){r.net+=d;r[d>0?"w":d<0?"l":"t"]++}
  try{localStorage.setItem(RK,JSON.stringify(records))}catch(e){}
  try{localStorage.setItem(LK,String(life))}catch(e){}
  save();
@@ -440,10 +468,11 @@ function chooseGame(){
  const fan=[0,8,40,28,44].map((i,k)=>face(CARDS[i]).replace('style="',`style="transform:rotate(${(k-2)*9}deg);`)).join("");
  modal("",`<div class="ng"><div class="top"><button class="x" id="bX" aria-label="Close">×</button><div class="fan">${fan}</div><h3>New Game</h3></div>`+
   `<p>Lifetime points: <b>${signed(life)}</b></p><p class="lab">Difficulty</p><div class="pick"><button id="bPractice">Practice</button>${LEVELS.map((n,i)=>`<button id="lv${i}"${i===level?' class="go"':""}>${n}</button>`).join("")}</div>`+
-  `<p class="lab">Rounds</p><div class="pick rounds">${[3,6,9,12].map(n=>`<button id="r${n}"${n===6?' class="go"':""}>${n}</button>`).join("")}</div><button id="bStart">Start</button></div>`,[],true);
+  `<p class="lab">Rounds</p><div class="pick rounds">${[3,6,9,12].map(n=>`<button id="r${n}"${n===6?' class="go"':""}>${n}</button>`).join("")}</div><button id="bStart">Start</button><div class="more"><button id="pLadder">Ladder</button><button id="pCollection">Collection</button><button id="pDaily">Daily deal</button><button id="pStats">Stats</button></div></div>`,[],true);
  dlg.querySelector("h2").hidden=true;
  const on=(id,fn)=>{const b=$(id);if(b)b.onclick=fn};
  on("bX",()=>{dlg.close();resume()});
+ for(const[id,f]of[["pLadder",ladderPage],["pCollection",collectionPage],["pDaily",dailyPage],["pStats",statsPage]])on(id,()=>openPage(f));
  // picking only selects; Start begins the game
  let total=6,practice=false;
  const show=()=>{$("bPractice").className=practice?"go":"";LEVELS.forEach((_,j)=>$("lv"+j).className=!practice&&j===level?"go":"");
@@ -453,12 +482,14 @@ function chooseGame(){
  LEVELS.forEach((n,i)=>on("lv"+i,()=>{practice=false;level=i;try{localStorage.setItem("koikoi-level",i)}catch(e){}show()}));
  on("bStart",()=>{dlg.close();if(practice)return switchMode(true);token++;newGame(total)});
 }
-function newGame(total=6,learn=false){clearFx();copied=null;try{localStorage.removeItem(CK)}catch(e){}G={round:1,total,learn,level,scores:[0,0],dealer:0,log:[],results:[]};deal()}
+function newGame(total=6,learn=false,extra={}){clearFx();copied=null;try{localStorage.removeItem(CK);if(!extra.daily)localStorage.setItem(MK,learn?"learn":"")}catch(e){}G={round:1,total,learn,level,scores:[0,0],dealer:0,log:[],results:[],...extra};deal()}
 function deal(){
- let d;do{d=[...Array(48).keys()];for(let i=47;i;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
+ const rnd=G.daily?seeded(`${G.daily}-${G.round}`):Math.random;
+ let d;do{d=[...Array(48).keys()];for(let i=47;i;i--){const j=rnd()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
   var h=[d.splice(0,8),d.splice(0,8)],f=d.splice(0,8);
  }while([f,h[0],h[1]].some(z=>MONTHS.some((_,m)=>z.filter(i=>CARDS[i].m===m).length===4)));
- Object.assign(G,{song:pickSong(G.song),deck:d,hand:h,field:f,cap:[[],[]],best:[0,0],koi:[false,false],turn:G.dealer,drawn:null,over:false,turnMoves:[],fresh:[],tone:"",after:null,msg:""});
+ if(G.daily)G.dealer=(G.round+1)%2;
+ Object.assign(G,{song:picks().song||pickSong(G.song),deck:d,hand:h,field:f,cap:[[],[]],best:[0,0],koi:[false,false],turn:G.dealer,drawn:null,over:false,turnMoves:[],fresh:[],tone:"",after:null,msg:""});
  log(`${who(G.dealer)} deals first. Your hand: ${h[0].map(label).join(", ")}. Field: ${f.map(label).join(", ")}`);
  clearFx();sel=choose=null;busy=false;G.slots=[];sortAll();save();render();next();
 }
@@ -613,7 +644,7 @@ function next(){if(G.over)return showResult();if(G.turn===1)computer();}
 
 // Beginner and Intermediate: the computer's flip pairs less often. Advanced and your flips are left as dealt.
 function softFlip(p){
- const q=p===1&&!G.learn?[.4,.38,0][G.level??1]:0;
+ const q=p===1&&!G.learn&&!G.daily?foe()?.flip??[.4,.38,0][G.level??1]:0;
  if(!G.deck.length||!matches(G.deck[0]).length||Math.random()>=q)return;
  const miss=G.deck.map((c,i)=>i).filter(i=>!matches(G.deck[i]).length);
  if(!miss.length)return;
@@ -653,15 +684,15 @@ function check(p){
   if(out||stage()===1)return stop(p);
   if(p===1){
    const left=G.hand[1].length,close=near(0);
-   if(takesPoints(1,G.learn?1:G.level??1,pts))return stop(1);
-   G.koi[1]=true;log("Computer calls Koi Koi");pass();return shout();
+   if(foe()?foe().stops(pts):takesPoints(1,G.learn?1:G.level??1,pts))return stop(1);
+   G.koi[1]=true;log(`${who(1)} calls Koi Koi`);pass();return shout();
   }else{render();return askKoi()}
  }
  pass();
 }
 function shout(){
  const to=$("score").querySelectorAll(".bubble"),b=to[to.length-1];if(!b||still())return;
- const big=document.createElement("div");big.className="shout";big.textContent="Computer: Koi Koi!";document.body.append(big);
+ const big=document.createElement("div");big.className="shout";big.textContent=`${who(1)}: Koi Koi!`;document.body.append(big);
  const r=rect(b),g=rect(big),dx=r.left+r.width/2-(g.left+g.width/2),dy=r.top+r.height/2-(g.top+g.height/2);
  big.animate([{transform:"scale(.3)",opacity:0},{transform:"scale(1.1)",opacity:1,offset:.12},{transform:"scale(1)",offset:.2},{transform:"scale(1)",offset:.75},{transform:`translate(${dx}px,${dy}px) scale(${r.width/g.width})`,opacity:.4}],{duration:1800,easing:"ease-in-out",fill:"forwards"}).onfinish=()=>big.remove();
 }
@@ -680,7 +711,7 @@ const breakdown=p=>yaku(G.cap[p]).map(([name,pts])=>`<div class="set"><div class
 function stop(p){
  const list=yaku(G.cap[p]);let pts=total(G.cap[p]);const notes=list.map(y=>`${y[0]} ${y[1]}`),base=pts,extra=[];
  if(pts>=7&&stage()===3){pts*=2;notes.push("7 or more, doubled");extra.push("7 or more, doubled")}
- sfx("win");
+ sfx("win");if(p===0)tally(list);
  G.scores[p]+=pts;G.over=true;G.dealer=p;G.result={winner:p,pts,text:(extra.length?`<p class="math">${base} points × ${pts/base} (7 or more Bonus) = <b>${pts} points</b></p>`:"")+breakdown(p)};
  log(`${who(p)} ${p===0?"stop":"stops"} for ${pts} (${notes.join("; ")})`);busy=false;save();bank();render();showResult();
 }
@@ -874,13 +905,13 @@ async function computer(){
  busy=true;const t=token;
   say(1,"Computer's turn");await pause(700);if(t!==token)return;
   const hand=G.hand[1];
-  let best=G.learn?bestMove(1):chooseMove(1,G.level??1);
+  let best=G.learn?bestMove(1):foe()?foe().move():chooseMove(1,G.level??1);
   // in practice the computer often just grabs any card
   if(G.learn&&stage()<3&&Math.random()<.5){const id=hand[Math.random()*hand.length|0],m=matches(id);best={id,pick:m.length===2?m[0]:null}}
   hand.splice(hand.indexOf(best.id),1);
   G.turnMoves=[];G.fresh=[];
   render();await move(1,best.id,best.pick,document.body?fromTop():null);if(t!==token)return;
-  log(`Computer played: ${resolve(1,best.id,best.pick)}`);render();
+  log(`${who(1)} played: ${resolve(1,best.id,best.pick)}`);render();
   await pause(250);if(t!==token)return;
   finishTurn(1);
 }
@@ -965,7 +996,7 @@ function render(){
  if(!sn.hidden){sn.title=`Season: ${MONTHS[G.round-1]}`;const got=q=>G.cap[q].filter(i=>CARDS[i].m===G.round-1).length,a=got(0),b=got(1);
   sn.innerHTML=`<span>Season:</span><span class="scol">${face(CARDS[(G.round-1)*4+3])}<span class="dots">${[0,1,2,3].map(i=>`<i class="${i<a?"you":i<a+b?"cpu":""}"></i>`).join("")}</span></span>`}
  const bub=q=>G.koi[q]?`<span class="bubble">Koi!</span>`:"";
- $("score").innerHTML=`You${bub(0)} ${G.scores[0]} &nbsp;·&nbsp; Computer${bub(1)} ${G.scores[1]}`;
+ $("score").innerHTML=`You${bub(0)} ${G.scores[0]} &nbsp;·&nbsp; ${who(1)}${bub(1)} ${G.scores[1]}`;
  fill($("ohand"),G.hand[1].map(()=>el(null,"mini")));
  piles($("ocap"),G.cap[1]);piles($("mcap"),G.cap[0]);
  const act=choose?choose.ids:sel!==null?matches(sel):[];
@@ -1157,12 +1188,12 @@ function askKoi(){
 }
 function showResult(){
  const r=G.result,last=G.round===rounds(),[a,b]=G.scores;
- const nextName=last?(G.learn?"Play for real":"New game"):"Next round";
- modal(r.winner===null?"Draw":`${who(r.winner)} Won ${r.pts}!`,r.text+(last?`<p><b>${a===b?"Tied game":a>b?"You win the game":"Computer wins the game"}, ${a} to ${b}.</b></p>`:""),
+ const nextName=last?(G.learn?"Play for real":G.daily?"Daily deal":G.opp!=null?"Ladder":"New game"):"Next round";
+ modal(r.winner===null?"Draw":`${who(r.winner)} Won ${r.pts}!`,r.text+(last?`<p><b>${a===b?"Tied game":a>b?"You win the game":`${who(1)} wins the game`}, ${a} to ${b}.</b></p>`:""),
   [["Look at table",()=>{const s=$("status");const n=document.createElement("button");n.textContent=nextName;n.className="go";n.onclick=advance;s.textContent=(r.winner===null?"Draw. ":`${who(r.winner)} won ${r.pts}. `);s.append(n)}],[nextName,advance,true]],true);
 }
 function advance(){
- if(G.round===rounds()){if(!G.learn)return chooseGame();switchMode(false);return}token++;G.round++;deal()}
+ if(G.round===rounds()){if(G.daily){load(false);return openPage(dailyPage)}if(G.opp!=null)return openPage(ladderPage);if(!G.learn)return chooseGame();switchMode(false);return}token++;G.round++;deal()}
 // after the first copy in a round, send only the moves made since the last one
 const CK="koikoi6-copied";let copied=null;
 try{copied=JSON.parse(localStorage.getItem(CK))}catch(e){}
@@ -1208,6 +1239,10 @@ function load(learn){
  // a finished practice starts fresh
  if(G&&learn&&G.over&&G.round===3)G=null;
  if(!G)return newGame(learn?3:6,learn);
+ resumeGame();
+}
+function resumeGame(){
+ token++;clearFx();sel=choose=null;busy=false;if(dlg.open)dlg.close();
  bank();render();
  G.turnMoves=G.turnMoves||[];
  if(G.after!=null){const p=G.after;G.after=null;return check(p)}
@@ -1222,7 +1257,118 @@ function switchMode(learn){
  if(learn&&!seen)intro();
 }
 $("bLearn").onclick=()=>{if(G.learn)return switchMode(false);help=!help;try{localStorage.setItem(HK,help?"on":"off")}catch(e){}render()};
-function boot(){let m;try{m=localStorage.getItem(MK)}catch(e){}switchMode(m==="learn")}
+// ladder opponents, unlocks, daily deal and stats
+const store=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const OPP=[
+ {name:"Aki",title:"Aki the Gambler",about:"Always calls Koi Koi",reward:"Blue card back",level:0,flip:.4,move:()=>chooseMove(1,0),stops:()=>false},
+ {name:"Hana",title:"Hana the Banker",about:"Takes the points and stops early",reward:"Blue table",level:1,flip:.38,move:()=>bestMove(1),stops:()=>true},
+ {name:"Kenji",title:"Kenji the Collector",about:"Hunts Brights and viewing sets",reward:"Green card back",level:1,flip:.3,stops:pts=>pts>=6,
+  move:()=>{const prized=i=>CARDS[i].t==="B"||["Sake cup","Curtain","Moon"].includes(CARDS[i].name),w=m=>m.s+(matches(m.id).length&&[m.id,...(m.pick!=null?[m.pick]:matches(m.id))].some(prized)?60:0);return advancedMove(1).all.reduce((a,b)=>w(b)>w(a)?b:a)}},
+ {name:"Yumi",title:"Yumi the Blocker",about:"Takes the cards you need",reward:"Plum table",level:1,flip:.2,move:()=>advancedMove(1),stops:pts=>takesPoints(1,1,pts)},
+ {name:"The Oyabun",title:"Boss: The Oyabun",about:"Plays every card to win",reward:"Gold card back and you pick the song",level:2,flip:0,move:()=>searchMove(1),stops:pts=>takesPoints(1,2,pts)}];
+const foe=()=>G&&G.opp!=null?OPP[G.opp]:null;
+const LAD="koikoi-ladder",DAY="koikoi-daily",STA="koikoi-stats",PICK="koikoi-picks",DK="koikoi6-today";
+const ladder=()=>{const l=store(LAD,{});l.w??=[0,0,0,0,0];l.l??=[0,0,0,0,0];return l};
+const picks=()=>store(PICK,{});
+const BACKS=[["red","Red",null,"repeating-linear-gradient(45deg,#8d241d 0 6px,#a32d24 6px 12px)"],["blue","Blue",0,"radial-gradient(circle,#9cc3ff 2px,#0000 3px) 0 0/12px 12px,#1d3f73"],["green","Green",2,"repeating-linear-gradient(-45deg,#14503a 0 5px,#1f7053 5px 10px)"],["gold","Gold",4,"repeating-conic-gradient(#f2c14e 0 25%,#b8862a 0 50%) 0 0/14px 14px"]];
+const TABLES=[["green","Green",null,"#1f4d3f","#183c31"],["blue","Blue",1,"#1f3f5f","#172f48"],["plum","Plum",3,"#4a2a52","#37203d"]];
+const owned=i=>i===null||ladder().w[i]>0;
+const chosen=(list,id)=>list.find(x=>x[0]===id&&owned(x[2]))||list[0];
+function look(){
+ const p=picks(),r=document.documentElement;if(!r?.style?.setProperty)return;
+ r.style.setProperty("--back",chosen(BACKS,p.back)[3]);
+ const t=chosen(TABLES,p.table);r.style.setProperty("--felt",t[3]);r.style.setProperty("--felt2",t[4]);
+}
+// the same shuffle for everyone on a given day
+const today=(off=0)=>{const d=new Date();d.setDate(d.getDate()+off);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+function seeded(text){
+ let a=2166136261;for(const c of text)a=Math.imul(a^c.charCodeAt(0),16777619);
+ return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+}
+const dayName=d=>new Date(d+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric"});
+const setName=n=>n.startsWith("Season")?"Season":n;
+const SETS=["Junk","Variety","Ribbons","Boar, deer, butterflies","Moon viewing","Flower viewing","Purple Ribbons","Poetry Ribbons","Three brights","Rainy four brights","Four brights","Five brights","Season"];
+// counts the sets you scored
+function tally(list){
+ if(G.learn)return;
+ const st=store(STA,{});st.sets??={};
+ for(const[name,pts]of list){const n=setName(name),x=st.sets[n]??={n:0,best:0};x.n++;x.best=Math.max(x.best,pts);if(G.daily&&!G.made?.includes(n))(G.made??=[]).push(n)}
+ keep(STA,st);
+}
+// records a finished match
+function finished(d){
+ if(G.daily){const h=store(DAY,{});h[G.daily]={d,sets:G.made||[]};keep(DAY,h);return}
+ if(G.opp!=null){const l=ladder();if(d>0)l.w[G.opp]++;else if(d<0)l.l[G.opp]++;keep(LAD,l);return}
+ const st=store(STA,{});st.m??={};const k=`${G.level??1}-${rounds()}`,x=st.m[k]??={n:0,sum:0,high:d};
+ x.n++;x.sum+=d;x.high=Math.max(x.high,d);keep(STA,st);
+}
+const page=()=>$("page");
+function openPage(show){
+ token++;clearFx();busy=false;if(dlg.open)dlg.close();
+ page().hidden=false;show();page().scrollTop=0;
+}
+function closePage(){
+ page().hidden=true;
+ if(G.over&&G.round===rounds()&&!G.learn){if(G.daily)load(false);return chooseGame()}
+ if(G.daily){G=store(DK,G);resumeGame()}else load(G.learn);
+}
+function draw(html,back){
+ page().innerHTML=`<div class="pg">${back?`<button class="bk" data-go="${back}">Back</button>`:""}${html}</div>`;
+}
+function ladderPage(){
+ const l=ladder();let next=OPP.findIndex((o,i)=>!l.w[i]);
+ draw(`<h1>Opponent ladder</h1>`+OPP.map((o,i)=>{
+  const open=i===0||l.w[i-1]>0,boss=i===OPP.length-1,won=l.w[i]>0;
+  if(!open)return `<div class="box lock"><b class="nm2">${boss?o.title:"Locked"}</b><div class="dimt">${boss?`Reward: ${o.reward}`:`Beat ${OPP[i-1].name} to reveal`}</div></div>`;
+  return `<div class="box${i===next?" cur":""}"><b class="nm2">${o.title}</b><div class="dimt">${o.about}</div><div class="earn">${won?`Beaten. ${o.reward} earned`:`Reward: ${o.reward}`}${l.w[i]+l.l[i]?` · Record ${l.w[i]}-${l.l[i]}`:""}</div><button class="${i===next?"go":""}" data-play="${i}">Play ${o.name}, 6 rounds</button></div>`}).join("")+
+  `<div class="nav"><button data-go="collection">Collection</button><button data-go="daily">Daily deal</button><button data-go="stats">Stats</button></div>`,"close");
+}
+function collectionPage(){
+ const sets=store(STA,{}).sets||{},p=picks(),l=ladder(),found=SETS.filter(n=>sets[n]).length;
+ const cells=SETS.map(n=>{const x=sets[n];return `<div class="set2${x?" got":""}"><b>${n}</b>${!x?"Not yet":["Junk","Variety","Ribbons"].includes(n)?`Best: ${x.best} pts`:`Made ${x.n} time${x.n>1?"s":""}`}</div>`}).join("");
+ const row=(list,key,cls)=>`<div class="sw ${cls}">${list.map(x=>owned(x[2])?`<button class="${chosen(list,p[key])[0]===x[0]?"on":""}" style="background:${x[3]}" data-pick="${key}:${x[0]}" aria-label="${x[1]}"></button>`:`<button disabled>Locked</button>`).join("")}</div>`;
+ draw(`<h1>Collection</h1><div class="dimt">${found} of ${SETS.length} sets found</div><div class="two">${cells}</div><h2>Card backs</h2>${row(BACKS,"back","")}<h2>Table</h2>${row(TABLES,"table","tb")}`+
+  (l.w[4]?`<h2>Song</h2><select id="songPick">${["",...SONGS].map(x=>`<option value="${x}"${(p.song||"")===x?" selected":""}>${x?x.replace("calm","Koi Koi").replace(/-/g," "):"Random"}</option>`).join("")}</select>`:""),"ladder");
+ const pickBox=$("songPick");if(pickBox)pickBox.onchange=()=>{keep(PICK,{...picks(),song:pickBox.value})};
+}
+function dailyPage(){
+ const h=store(DAY,{}),t=today(),run=store(DK,null),done=h[t],open=run&&run.daily===t;
+ const shown=done?["Today",done]:h[today(-1)]?["Yesterday",h[today(-1)]]:null;
+ let streak=0;for(let i=h[t]?0:-1;h[today(i)];i--)streak++;
+ const all=Object.values(h),best=all.length?Math.max(...all.map(x=>x.d)):null;
+ draw(`<h1>Daily deal</h1><div class="dimt">${new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})}. 3 rounds.</div>
+  <div class="box"><button class="go" data-daily="1"${done?" disabled":""}>${done?"Done for today":open?"Continue today's deal":"Play today's deal"}</button></div>
+  ${shown?`<div class="box"><div class="dimt">${shown[0]}</div><b style="font-size:34px">${signed(shown[1].d)}</b><div class="dimt">${shown[1].sets.join(", ")||"No sets"}</div><button data-copy="${done?t:today(-1)}">Copy result to send Haley</button></div>`:""}
+  <div class="box"><div class="three"><span>Days in a row<b>${streak}</b></span><span>Best deal<b>${best===null?"-":signed(best)}</b></span></div></div>`,"ladder");
+}
+let statLen=6;
+function statsPage(){
+ const st=store(STA,{}),m=st.m||{},sets=st.sets||{};
+ draw(`<h1>Stats</h1><div class="pills">${[3,6,9,12].map(n=>`<button class="${n===statLen?"go":""}" data-len="${n}">${n} rounds</button>`).join("")}</div>`+
+  LEVELS.map((name,i)=>{const x=m[`${i}-${statLen}`];return `<div class="box"><b>${name}</b><div class="three"><span>Average score<b>${x?signed(Math.round(x.sum/x.n*10)/10):"-"}</b></span><span>Highest score<b>${x?signed(x.high):"-"}</b></span><span>Matches<b>${x?x.n:0}</b></span></div></div>`}).join("")+
+  `<h2>Times you made each set</h2><div>${SETS.map(n=>`<div class="ln"><span>${n}</span><b>${sets[n]?.n||0}</b></div>`).join("")}</div>`,"ladder");
+}
+const PAGES={ladder:ladderPage,collection:collectionPage,daily:dailyPage,stats:statsPage,close:closePage};
+function playLadder(i){page().hidden=true;token++;newGame(6,false,{opp:i,level:OPP[i].level})}
+function playDaily(){
+ page().hidden=true;const run=store(DK,null);
+ try{localStorage.setItem(MK,"daily")}catch(e){}
+ if(run&&run.daily===today()){G=run;return resumeGame()}
+ token++;newGame(3,false,{daily:today(),level:1});
+}
+page().addEventListener?.("click",async e=>{
+ const b=e.target.closest("button");if(!b||b.disabled)return;const d=b.dataset;
+ if(d.go)return PAGES[d.go]();
+ if(d.play!=null)return playLadder(+d.play);
+ if(d.daily)return playDaily();
+ if(d.len){statLen=+d.len;return statsPage()}
+ if(d.pick){const[k,v]=d.pick.split(":");keep(PICK,{...picks(),[k]:v});look();return collectionPage()}
+ if(d.copy){const r=store(DAY,{})[d.copy],text=`Koi Koi daily ${dayName(d.copy)}: ${signed(r.d)} (${r.sets.join(", ")||"no sets"})`;
+  try{await navigator.clipboard.writeText(text);b.textContent="Copied"}catch(x){b.textContent=text}}
+});
+look();
+function boot(){let m;try{m=localStorage.getItem(MK)}catch(e){}if(m==="daily"){const run=store(DK,null);if(run&&!(run.over&&run.round===run.total)){G=run;return resumeGame()}m=""}switchMode(m==="learn")}
 boot();
 </script><script>{const side=matchMedia("(pointer:coarse) and (orientation:landscape) and (max-height:500px)"),up=matchMedia("(pointer:coarse) and (orientation:portrait) and (max-width:600px)"),$=i=>document.getElementById(i),
 put=()=>{const s=$("season"),o=$("ohand"),m=document.querySelector("main"),h=document.querySelector("header"),t=document.querySelector(".table"),sp=h.querySelector(".sp");
