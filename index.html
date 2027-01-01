@@ -398,6 +398,11 @@ main .pile>div:nth-child(4)>.subline{position:absolute;right:4px;top:3px;margin:
 .pg .set2 i{display:block;height:5px;margin:5px 0 3px;border-radius:3px;background:#8884;overflow:hidden}.pg .set2 i u{display:block;height:100%;background:var(--gold)}.pg .set2 .stars{letter-spacing:1px;color:#d99a1e}.pg .set2 em{display:block;font-style:normal;font-weight:700;margin-top:2px}
 .pg .sw{display:flex;gap:10px;flex-wrap:wrap}.pg .sw button{width:68px;height:108px;padding:0;border-radius:8px;border:3px solid transparent;color:var(--ink);font-size:11px}
 .pg .sw.tb button{width:80px;height:52px}.pg .sw button:disabled{font-size:10px;line-height:1.2;padding:2px;color:var(--ink)}.pg .sw button.on{border-color:var(--gold)}.pg .sw button:disabled{border:1px dashed #ffffff66;opacity:.8}
+/* stats fits on one screen */
+.pg .stats{display:flex;flex-direction:column;gap:6px}.pg .stats h2{margin:2px 0 0;font-size:16px}.pg .stats .box{padding:6px 10px}.pg .stats .three{margin-top:1px}.pg .stats .three b{font-size:19px;line-height:22px}.pg .stats .three span{font-size:11px;line-height:14px}
+.pg .stats .lv{display:flex;align-items:center;gap:8px}.pg .stats .lv>b{width:94px;flex:none;font-size:14px}.pg .stats .lv .three{flex:1;margin:0}
+.pg .foes{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pg .foes .box:last-child:nth-child(odd){grid-column:span 2}.pg .foes .box:last-child:nth-child(odd) .three{justify-content:space-around}
+.pg .cols{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}.pg .cols .ln{font-size:12px;padding:3px 0;gap:6px}
 .pg .pills{display:flex;gap:8px}.pg .pills button{flex:1;font-size:13px;padding:6px 2px}.pg .pills button.go{color:var(--line)}
 .pg .three{display:flex;justify-content:space-between;margin-top:6px}.pg .three span{font-size:12px;color:#c9d6cc}.pg .three b{display:block;font-size:24px;color:var(--ink)}
 .pg .ln{display:flex;justify-content:space-between;font-size:14px;padding:5px 0;border-bottom:1px solid #ffffff22}
@@ -1530,10 +1535,10 @@ function historyPage(){
 let statLen=6;
 function statsPage(){
  const st=store(STA,{}),m=st.m||{},sets=st.sets||{},l=ladder();
- draw(`<h1>Stats</h1>${title()?`<div class="dimt">${title()}</div>`:""}<div class="pills">${[3,6,9,12].map(n=>`<button class="${n===statLen?"go":""}" data-len="${n}">${n} rounds</button>`).join("")}</div>`+
-  LEVELS.map((name,i)=>{const x=m[`${i}-${statLen}`];return `<div class="box"><b>${name}</b><div class="three"><span>Average score<b>${x?signed(Math.round(x.sum/x.n*10)/10):"-"}</b></span><span>Highest score<b>${x?signed(x.high):"-"}</b></span><span>Matches<b>${x?x.n:0}</b></span></div></div>`}).join("")+
-  `<h2>Opponents</h2>`+OPP.map((o,i)=>{const open=i===0||i===OPP.length-1||l.w[i-1]>0||l.w[i]>0;return `<div class="box"><b>${open?o.name:"Locked"}</b><div class="three"><span>Times beaten<b>${l.w[i]}</b></span><span>Largest win<b>${l.big[i]?signed(l.big[i]):"-"}</b></span></div></div>`}).join("")+
-  `<h2>Times you made each set</h2><div>${SETS.map(n=>`<div class="ln"><span>${n}</span><b>${sets[n]?.n||0}</b></div>`).join("")}</div>`,"ladder");
+ draw(`<div class="stats"><h1>Stats</h1>${title()?`<div class="dimt">${title()}</div>`:""}<div class="pills">${[3,6,9,12].map(n=>`<button class="${n===statLen?"go":""}" data-len="${n}">${n} Rounds</button>`).join("")}</div>`+
+  LEVELS.map((name,i)=>{const x=m[`${i}-${statLen}`];return `<div class="box lv"><b>${name}</b><div class="three"><span>Average Score<b>${x?signed(Math.round(x.sum/x.n*10)/10):"-"}</b></span><span>Highest Score<b>${x?signed(x.high):"-"}</b></span><span>Matches<b>${x?x.n:0}</b></span></div></div>`}).join("")+
+  `<h2>Opponents</h2><div class="foes">`+OPP.map((o,i)=>{const open=i===0||i===OPP.length-1||l.w[i-1]>0||l.w[i]>0;return `<div class="box"><b>${open?o.name:"Locked"}</b><div class="three"><span>Times Lost<b>${l.w[i]}</b></span><span>Largest Win<b>${l.big[i]?signed(l.big[i]):"-"}</b></span></div></div>`}).join("")+
+  `</div><h2>Times You Made Each Set</h2><div class="cols">${SETS.map(n=>`<div class="ln"><span>${n}</span><b>${sets[n]?.n||0}</b></div>`).join("")}</div></div>`,"ladder");
 }
 // keeps your place when a pick changes
 const redraw=()=>{const y=page().scrollTop;collectionPage();page().scrollTop=y};
