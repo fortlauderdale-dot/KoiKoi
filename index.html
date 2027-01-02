@@ -225,6 +225,8 @@ dialog .row.thirds button{font-weight:700}
 #zoom[hidden]{display:none}
 #zoom>div{background:#122b24;border:1px solid var(--gold);border-radius:10px;padding:10px;max-width:calc(100vw - 16px);max-height:90vh;overflow:auto;box-sizing:border-box;box-shadow:0 6px 20px #000a}
 #zoom h3{margin:0 0 8px;font-size:14px}
+#zoom h4{margin:8px 0 4px;font-size:12px}#zoom>div>div{justify-content:flex-start!important}#zoom h3+div,#zoom h3+h4{margin-top:0}
+#zoom .card.miss{opacity:.3}#zoom .card.gone{position:relative;opacity:1}#zoom .card.gone>*{opacity:.3}#zoom .card.gone::before{content:"✕";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ff4438;font-size:34px;font-weight:700;z-index:2}
 #zoom>div>div{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-width:700px}
 @media (pointer:coarse) and (max-width:600px){
 .subline{position:static;font-size:8px;line-height:11px;height:11px;margin:-1px 0 0;letter-spacing:-.3px}
@@ -301,6 +303,56 @@ main #ocap>div>div>.card.mini,main #mcap>div>div>.card.mini{--w:var(--pw);width:
 main #ocap>div>div>.card.mini:last-child,main #mcap>div>div>.card.mini:last-child{flex:0 0 var(--pw)}
 main .pile .card.mini .face{flex:none;width:calc(var(--pw) - 2px);height:calc(var(--ph) - 4px)}
 #coach.help{height:34px;min-height:34px}
+}
+/* sideways: use the clear side of the screen, float messages, and offer two arrangements */
+@media (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+html[data-notch=left] body{padding-right:10px!important}html[data-notch=right] body{padding-left:10px!important}
+html[data-notch=left] header{padding-right:28px}html[data-notch=right] header{padding-left:28px}
+main #status{height:20px!important;min-height:20px!important;line-height:20px;margin:-20px auto 0!important;width:max-content;max-width:100%;justify-self:center;position:relative;z-index:6;padding:0}
+main #status:not(:empty){background:var(--felt2);border-radius:10px;padding:0 10px}
+main #status:has(button){height:34px!important;margin:-34px auto 0!important;line-height:normal}#status button{padding:5px 14px;min-height:0}
+#zoom .card{--w:54px!important;width:54px!important;height:88px!important}#zoom .card .face{display:block!important;flex:none;width:42px!important;height:68px!important}
+/* decision buttons sit where they don't cover the board */
+main #status:has(button){position:fixed;margin:0!important;background:none}
+html:not([data-side=stack]) main #status:has(button){top:41px;right:10px;width:410px;justify-content:center}
+html[data-side=stack] main #status:has(button){top:244px;right:14px}
+/* side by side: computer's cards above the board */
+html:not([data-side=stack]) main{grid-template-areas:". season ohand" ". season table" ". coach coach" ". status status" ". hand hand"}
+html:not([data-side=stack]) main>#ohand{grid-area:ohand;display:flex;justify-content:center;align-items:center;gap:4px;height:36px;margin:0 0 3px;overflow:visible}
+html:not([data-side=stack]) main>#ohand .card{--w:22px;width:22px;height:34px;flex:0 0 22px}
+html:not([data-side=stack]) main>#season{grid-row:2}
+html:not([data-side=stack]) main .pile>div:nth-child(1){grid-column:span 15}html:not([data-side=stack]) main .pile>div:nth-child(4){grid-column:span 9}
+html:not([data-side=stack]) main>#coach[hidden]{display:none}
+html:not([data-side=stack]) body:has(#coach:not([hidden])){--fh:72px}
+html:not([data-side=stack]) body:has(#coach:not([hidden])) .table .card .face{height:54px}
+html:not([data-side=stack]) body:has(#coach:not([hidden])) #hand .card{height:74px}html:not([data-side=stack]) body:has(#coach:not([hidden])) #hand .card .face{height:52px}
+/* top and bottom: one row each of captured cards, board across the whole width */
+html[data-side=stack] body{--ph:47px;--pw:31px;--f:46px;--fh:76px}
+html[data-side=stack] main{display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:0 6px}
+html[data-side=stack] main>#ocap{order:1}html[data-side=stack] main>.table{order:2}html[data-side=stack] main>#status{order:3}html[data-side=stack] main>#coach{order:3}html[data-side=stack] main>#hand{order:4}html[data-side=stack] main>#mcap{order:5}
+html[data-side=stack] main>#ocap,html[data-side=stack] main>#mcap{position:static;width:auto;align-self:stretch;padding:0}
+html[data-side=stack] main>#mcap{margin-top:3px}
+html[data-side=stack] main .pile{display:flex;flex-wrap:nowrap;gap:4px}
+html[data-side=stack] main .pile>div{flex:1 1 0;min-width:0}
+html[data-side=stack] main .pile>div:nth-child(2){order:1;flex-grow:3}html[data-side=stack] main .pile>div:nth-child(3){order:2;flex-grow:3}html[data-side=stack] main .pile>div:nth-child(4){order:3;flex-grow:2}html[data-side=stack] main .pile>div:nth-child(1){order:4;flex-grow:5.4}
+html[data-side=stack] main>.table{align-self:stretch;width:auto;justify-content:flex-start;align-items:center;padding:3px 8px}
+html[data-side=stack] .table>#season{display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:none;padding:0;font-size:10px;line-height:12px}html[data-side=stack] .table>#season[hidden]{display:none}
+html[data-side=stack] .table>#season .scol{gap:1px}html[data-side=stack] .table>#season .face{width:32px;height:50px}
+html[data-side=stack] #field{grid-template-columns:repeat(12,var(--f));min-height:var(--fh)}
+html[data-side=stack] body:has(#field>:nth-child(13)){--f:40px}html[data-side=stack] body:has(#field>:nth-child(13)) #field{grid-template-columns:repeat(14,var(--f))}
+html[data-side=stack] #field .stack .card:nth-child(2){top:7px}html[data-side=stack] #field .stack .card:nth-child(3){top:14px}
+html[data-side=stack] .table .card{height:var(--fh)}html[data-side=stack] .table .card .face{width:35px;height:57px}
+html[data-side=stack] .table .card[title*="Chrysanthemum"] .m{font-size:5.6px;letter-spacing:-.5px}
+html[data-side=stack] main>#hand{justify-content:center;align-self:stretch;padding-top:2px}
+html[data-side=stack] #hand .card{--w:48px;width:48px;height:81px}html[data-side=stack] #hand .card .face{width:36px;height:59px}
+html[data-side=stack] main>#coach[hidden]{display:none}
+html[data-side=stack] body:has(#coach:not([hidden])){--ph:36px;--pw:24px;--fh:66px}
+html[data-side=stack] body:has(#coach:not([hidden])) .table .card .face{height:49px}
+html[data-side=stack] body:has(#coach:not([hidden])) #hand .card{height:68px}html[data-side=stack] body:has(#coach:not([hidden])) #hand .card .face{height:48px}
+html[data-side=stack] body:has(#coach:not([hidden])) .table>#season .face{height:42px;width:28px}
+html[data-side=stack] #coach.help{margin:0}
+#coach.help{height:34px!important;min-height:34px!important;padding:3px 8px}#coach.help p{font-size:11px;line-height:13px;margin:0}
+html:not([data-side=stack]) body:has(#field>:nth-child(13)){--f:39px}html:not([data-side=stack]) body:has(#field>:nth-child(13)) .table .card .face{width:31px}
 }
 /* upright phone: captured cards in two rows of boxes, sized to fill the leftover height */
 @media (pointer:coarse) and (orientation:portrait) and (max-width:600px){
@@ -520,7 +572,7 @@ function chooseGame(){
  dlg.querySelector("h2").hidden=true;
  const on=(id,fn)=>{const b=$(id);if(b)b.onclick=fn};
  on("bX",()=>{dlg.close();resume()});
- for(const[id,f]of[["pLadder",ladderPage],["pCollection",collectionPage],["pDaily",dailyPage],["pStats",statsPage],["pUpdates",updatesPage]])on(id,()=>openPage(f));
+ for(const[id,f]of[["pLadder",ladderPage],["pCollection",collectionPage],["pDaily",dailyPage],["pStats",statsPage],["pUpdates",updatesPage]])on(id,()=>openPage(f,"new"));
  // picking only selects; Start begins the game
  let total=6,practice=false;
  const show=()=>{$("bPractice").className=practice?"go":"";LEVELS.forEach((_,j)=>$("lv"+j).className=!practice&&j===level?"go":"");
@@ -539,7 +591,7 @@ function deal(){
  if(G.daily)G.dealer=(G.round+1)%2;
  Object.assign(G,{song:owned(4)&&picks().song||pickSong(G.song),deck:d,hand:h,field:f,cap:[[],[]],best:[0,0],cheered:[],fxWait:0,reveal:null,koi:[false,false],turn:G.dealer,drawn:null,over:false,turnMoves:[],fresh:[],tone:"",after:null,msg:""});
  log(`${who(G.dealer)} deals first. Your hand: ${h[0].map(label).join(", ")}. Field: ${f.map(label).join(", ")}`);
- clearFx();sel=choose=null;busy=false;G.slots=[];sortAll();save();render();next();
+ clearFx();sel=choose=null;busy=false;G.slots=[];G.tidy=true;sortAll();save();render();next();
 }
 // each table card keeps its spot; a taken card leaves a gap for the next one dropped.
 // three of a month share one spot, held under the first card's number
@@ -562,8 +614,10 @@ function layout(){
  for(let i=cols*2;i<s.length;i++)if(s.slice(0,cols*2).some(x=>x==null))s[i]=null;
  s.slice(0,cols).forEach((c,i)=>{if(c!=null&&trio(c))s[i+cols]=-1});
  for(let i=0;i<s.length;i++)s[i]??=null;
- // a deal is split between the two sides; after that a card goes to whoever put it down
- items.filter(c=>!s.includes(c)).forEach((c,n)=>{s[openSpot(s,fresh?(n%2?0:1):G.side?.[c]??0)]=c});
+ // a new deal is put in month order, top row then bottom; after that a card goes to whoever put it down
+ const left=items.filter(c=>!s.includes(c)),tidy=fresh&&G.tidy,half=Math.ceil(left.length/2);
+ if(tidy){left.sort(byHand);G.tidy=false}
+ left.forEach((c,n)=>{s[openSpot(s,tidy?(n<half?1:0):fresh?(n%2?0:1):G.side?.[c]??0)]=c});
  for(let i=0;i<s.length;i++)s[i]??=null;
  while(s.length&&s[s.length-1]===null)s.pop();
  return G.slots=s;
@@ -1049,7 +1103,7 @@ function piles(n,cap){fill(n,[["C","Junk"],["R","Ribbons"],["A","Variety"],["B",
  const rain=list.some(i=>CARDS[i].name==="Rain man"),non=list.length-(rain?1:0);
  // Rain man only counts once there are three other Brights
  head.textContent=t!=="B"?`${title} ${list.length}/${t==="C"?10:5}`:non<3?`${title} ${non}/3`:`${title} ${list.length}/${Math.min(list.length+1,5)}`;
- const line=document.createElement("p");line.className="subline";line.innerHTML=subline(t,list,rain&&non<3,(cap===G.cap[0]?G.cap[1]:G.cap[0]).map(i=>CARDS[i].name))||"&nbsp;";list.forEach(i=>cards.append(el(i,`mini${(G.fresh||[]).includes(i)?" fresh":""}${sel!==null&&CARDS[i].m===CARDS[sel].m?" same":""}`)));box.append(head,line,cards);const lv=heat(cap===G.cap[0]?0:1)[t];if(lv)box.classList.add(lv);box.onclick=()=>zoom(`${n.id==="mcap"?"Your":"Computer's"} ${head.textContent}`,list);return box}))}
+ const line=document.createElement("p");line.className="subline";line.innerHTML=subline(t,list,rain&&non<3,(cap===G.cap[0]?G.cap[1]:G.cap[0]).map(i=>CARDS[i].name))||"&nbsp;";list.forEach(i=>cards.append(el(i,`mini${(G.fresh||[]).includes(i)?" fresh":""}${sel!==null&&CARDS[i].m===CARDS[sel].m?" same":""}`)));box.append(head,line,cards);const lv=heat(cap===G.cap[0]?0:1)[t];if(lv)box.classList.add(lv);box.onclick=()=>zoom(`${n.id==="mcap"?"Your":"Computer's"} ${head.textContent}`,list,t,cap,cap===G.cap[0]?G.cap[1]:G.cap[0]);return box}))}
 function subline(t,list,waiting,other){
  const blocked=(html,set)=>other.some(n=>set.includes(n))?`<span class="no">${html}</span>`:html;
  const names=list.map(i=>CARDS[i].name),count=x=>names.filter(n=>n===x).length;
@@ -1060,10 +1114,25 @@ function subline(t,list,waiting,other){
  return waiting?"Rain is 4th":"";
 }
 // tap a box to see its cards full size, tap anywhere to close
-function zoom(title,list){
+function zoom(title,list,t,cap,other){
  if(!list.length)return;
- const z=$("zoom"),panel=document.createElement("div"),head=document.createElement("h3"),cards=document.createElement("div");
- head.textContent=title;list.forEach(i=>cards.append(el(i,"")));panel.append(head,cards);z.replaceChildren(panel);z.hidden=false;
+ const z=$("zoom"),panel=document.createElement("div"),head=document.createElement("h3");
+ head.textContent=title;panel.append(head);
+ const shown=new Set(),row=(label,ids)=>{
+  const h=document.createElement("h4"),cards=document.createElement("div");
+  ids.forEach(i=>{shown.add(i);cards.append(el(i,cap.includes(i)?"":other.includes(i)?"miss gone":"miss"))});
+  if(label){h.textContent=`${label} ${ids.filter(i=>cap.includes(i)).length}/${ids.length}`;panel.append(h)}
+  panel.append(cards)};
+ // a set shows up once you hold one of its cards from this box, with the ones still missing faded
+ const set=(label,names)=>{const ids=names.flatMap(n=>CARDS.filter(c=>c.name===n).map(c=>c.id)).sort(shelf);if(ids.some(i=>list.includes(i)))row(label,ids)};
+ if(t==="R"){set("Poetry",["Poetry Ribbon"]);set("Purple",["Purple Ribbon"])}
+ // rows and cards follow the same order as the captured boxes
+ const viewing=()=>{set("Moon viewing",["Moon","Sake cup"]);set("Flower viewing",["Curtain","Sake cup"])};
+ if(t==="A"){viewing();set("Boar, deer, butterflies",["Boar","Deer","Butterflies"])}
+ if(t==="B"){set("",["Moon","Curtain","Crane","Phoenix","Rain man"]);viewing()}
+ const rest=list.filter(i=>!shown.has(i));
+ if(rest.length)row("",rest);
+ z.replaceChildren(panel);z.hidden=false;
 }
 // home screen app: captured cards fill the screen, and give up a little while Learn is on
 let fitted="";
@@ -1436,6 +1505,7 @@ const needText=i=>Array.isArray(i)?`${i[1]} ${i[0]}`:`${NEED[i]} wins vs ${OPP[i
 function look(){
  const p=picks(),r=document.documentElement;if(!r?.style?.setProperty)return;
  r.setAttribute("data-deck",chosen(DECKS,p.deck)[0]);
+ r.setAttribute("data-side",p.side==="stack"?"stack":"");
  r.style.setProperty("--back",chosen(BACKS,p.back)[3]);
  const t=chosen(TABLES,p.table);r.style.setProperty("--felt",t[3]);r.style.setProperty("--felt2",t[4]);r.style.setProperty("--pat",t[5]||"none");
  const e=chosen(EDGES,p.edge)[3];if(e){r.style.setProperty("--edge",e);r.setAttribute("data-edge","1")}else{r.style.removeProperty("--edge");r.removeAttribute("data-edge")}
@@ -1509,8 +1579,10 @@ function finished(d){
  x.n++;x.sum+=d;x.high=Math.max(x.high,d);keep(STA,st);
 }
 const page=()=>$("page");
-function openPage(show){
- token++;clearFx();busy=false;if(dlg.open)dlg.close();
+// Back returns to wherever the page was opened from
+let root="close",nav="close";
+function openPage(show,from="close"){
+ root=nav=from;token++;clearFx();busy=false;if(dlg.open)dlg.close();
  page().hidden=false;show();page().scrollTop=0;
 }
 function closePage(){
@@ -1527,10 +1599,10 @@ function ladderPage(){
   const open=i===0||l.w[i-1]>0,boss=i===OPP.length-1,won=l.w[i]>0;
   if(!open)return `<div class="box lock"><b class="nm2">${boss?o.title:"Locked"}</b><div class="dimt">${boss?`Reward: ${o.reward} at ${NEED[i]} wins`:`Beat ${OPP[i-1].name} to reveal`}</div></div>`;
   return `<div class="box${i===next?" cur":""}"><b class="nm2">${o.title}</b><div class="dimt">${o.about}</div><div class="earn">${l.w[i]>=NEED[i]?`${o.reward} earned`:`${o.reward} at ${NEED[i]} wins (${l.w[i]}/${NEED[i]})`}${l.w[i]+l.l[i]?` · Record ${l.w[i]}-${l.l[i]}`:""}</div><button class="${i===next?"go":""}" data-play="${i}">Play ${o.name}, 6 rounds</button></div>`}).join("")+
-  `<div class="nav"><button data-go="collection">Collection</button><button data-go="daily">Daily challenge</button><button data-go="stats">Stats</button></div>`,"close");
+  `<div class="nav"><button data-go="collection">Collection</button><button data-go="daily">Daily challenge</button><button data-go="stats">Stats</button></div>`,root);
 }
-let colTab="goals",colBack="ladder";
-$("bCol").onclick=()=>{openPage(collectionPage);colBack="close";redraw()};
+let colTab="goals";
+$("bCol").onclick=()=>openPage(collectionPage);
 function collectionPage(){
  const sets=store(STA,{}).sets||{},p=picks();let cleared=0,total=0;
  const prizes=[...BACKS.map(x=>[x,"card back"]),...EDGES.map(x=>[x,"border"]),...WINS.map(x=>[x,"win effect"]),...BUBBLES.map(x=>[x,"bubble"]),...TITLES.map(x=>[x,"title"]),...SETFX.map(x=>[x,"effect"]),...DECKS.map(x=>[x,"card deck"])];
@@ -1551,10 +1623,10 @@ function collectionPage(){
  const swatch=(list,key,cls,paint)=>`<div class="sw ${cls}">${list.map(x=>owned(x[2])?`<button class="${chosen(list,p[key])[0]===x[0]?"on":""}" style="${paint(x)}" data-pick="${key}:${x[0]}" aria-label="${x[1]}"></button>`:`<button disabled>${needText(x[2])}</button>`).join("")}</div>`;
  const names=(list,key)=>`<div class="pick2">${list.map(x=>owned(x[2])?`<button class="${chosen(list,p[key])[0]===x[0]?"on":""}" data-pick="${key}:${x[0]}">${x[1]}</button>`:`<button disabled>${x[1]}<small>${needText(x[2])}</small></button>`).join("")}</div>`;
  const fx=`<div class="pick2">${SETFX.map(x=>owned(x[2])?`<button class="${p.off?.[x[0]]?"":"on"}" data-fx="${x[0]}">${x[1]}<small>${p.off?.[x[0]]?"Off":"On"}</small></button>`:`<button disabled>${x[1]}<small>${x[2][1]===1?"Make it once":`Make it ${x[2][1]} times`}</small></button>`).join("")}</div>`;
- const rewards=`<h2>Card decks</h2>${names(DECKS,"deck")}<h2>Set effects</h2>${fx}<h2>Win effects</h2>${names(WINS,"win")}<h2>Koi Koi bubbles</h2>${names(BUBBLES,"bubble")}<h2>Titles</h2>${names(TITLES,"title")}<h2>Card backs</h2>${swatch(BACKS,"back","",x=>`background:${x[3]}`)}<h2>Card borders</h2>${swatch(EDGES,"edge","",x=>`background:#fbf7ec;box-shadow:inset 0 0 0 6px ${x[3]||"#2a2420"}`)}<h2>Table</h2>${swatch(TABLES,"table","tb",x=>`background:${x[5]?x[5].replace(/\),(?=repeating)/g,"),")+",":""}${x[3]}`)}`+
+ const rewards=`<h2>Sideways layout</h2><div class="pick2">${[["","Side by side"],["stack","Top and bottom"]].map(([k,n])=>`<button class="${(p.side||"")===k?"on":""}" data-side="${k}">${n}</button>`).join("")}</div><h2>Card decks</h2>${names(DECKS,"deck")}<h2>Set effects</h2>${fx}<h2>Win effects</h2>${names(WINS,"win")}<h2>Koi Koi bubbles</h2>${names(BUBBLES,"bubble")}<h2>Titles</h2>${names(TITLES,"title")}<h2>Card backs</h2>${swatch(BACKS,"back","",x=>`background:${x[3]}`)}<h2>Card borders</h2>${swatch(EDGES,"edge","",x=>`background:#fbf7ec;box-shadow:inset 0 0 0 6px ${x[3]||"#2a2420"}`)}<h2>Table</h2>${swatch(TABLES,"table","tb",x=>`background:${x[5]?x[5].replace(/\),(?=repeating)/g,"),")+",":""}${x[3]}`)}`+
   (owned(4)?`<h2>Song</h2><select id="songPick">${["",...SONGS].map(x=>`<option value="${x}"${(p.song||"")===x?" selected":""}>${x?x.replace("calm","Koi Koi").replace(/-/g," "):"Random"}</option>`).join("")}</select>`:"");
  draw(`<h1>Collection</h1>${title()?`<div class="dimt">${title()}</div>`:""}<div class="pills">${[["goals","Goals"],["rewards","Rewards"]].map(([k,n])=>`<button class="${colTab===k?"go":""}" data-tab="${k}">${n}</button>`).join("")}</div>`+
-  (colTab==="goals"?`<div class="dimt">${cleared} of ${total} goals cleared</div><div class="two">${ptCell}${bigCell}${dwCell}${awCell}${cells}</div>`:rewards),colBack);
+  (colTab==="goals"?`<div class="dimt">${cleared} of ${total} goals cleared</div><div class="two">${ptCell}${bigCell}${dwCell}${awCell}${cells}</div>`:rewards),nav);
  const pickBox=$("songPick");if(pickBox)pickBox.onchange=()=>{keep(PICK,{...picks(),song:pickBox.value})};
 }
 const doneOn=(h,t)=>DAILIES.filter(n=>h[dayKey(t,n)]);
@@ -1569,7 +1641,7 @@ function dailyPage(){
   <div class="days">${cells}</div>
   ${shown?`<button data-copy="${shown}">Copy ${shown===t?"today's":"yesterday's"} results to send Haley</button>`:""}
   <div class="box"><div class="three"><span>Days In A Row<b>${streak}</b></span></div></div>
-  <button data-go="history">History</button>`,"ladder");
+  <button data-go="history">History</button>`,nav);
 }
 function historyPage(){
  const h=store(DAY,{}),days=[...new Set(Object.keys(h).map(k=>k.split("|")[0]))].sort().reverse();
@@ -1581,7 +1653,7 @@ function statsPage(){
  draw(`<div class="stats"><h1>Stats</h1>${title()?`<div class="dimt">${title()}</div>`:""}<div class="pills">${[3,6,9,12].map(n=>`<button class="${n===statLen?"go":""}" data-len="${n}">${n} Rounds</button>`).join("")}</div>`+
   LEVELS.map((name,i)=>{const x=m[`${i}-${statLen}`];return `<div class="box lv"><b>${name}</b><div class="three"><span>Average Score<b>${x?signed(Math.round(x.sum/x.n*10)/10):"-"}</b></span><span>Highest Score<b>${x?signed(x.high):"-"}</b></span><span>Matches<b>${x?x.n:0}</b></span></div></div>`}).join("")+
   `<h2>Opponents</h2><div class="foes">`+OPP.map((o,i)=>{const open=i===0||i===OPP.length-1||l.w[i-1]>0||l.w[i]>0;return `<div class="box"><b>${open?o.name:"Locked"}</b><div class="three"><span>Times Lost<b>${l.w[i]}</b></span><span>Largest Win<b>${l.big[i]?signed(l.big[i]):"-"}</b></span></div></div>`}).join("")+
-  `</div><h2>Times You Made Each Set</h2><div class="cols">${SETS.map(n=>`<div class="ln"><span>${n}</span><b>${sets[n]?.n||0}</b></div>`).join("")}</div></div>`,"ladder");
+  `</div><h2>Times You Made Each Set</h2><div class="cols">${SETS.map(n=>`<div class="ln"><span>${n}</span><b>${sets[n]?.n||0}</b></div>`).join("")}</div></div>`,nav);
 }
 // keeps your place when a pick changes
 const redraw=()=>{const y=page().scrollTop;collectionPage();page().scrollTop=y};
@@ -1598,6 +1670,11 @@ const UPDATES=[["Week of December 28",[
    "Cards you win line up in the same order every time",
    "Captured cards fill the screen and land smoothly"]],
   ["Screen",[
+   "A new deal puts the board in month order",
+   "Back takes you to the screen you came from",
+   "Choose your sideways layout in Collection, under Rewards",
+   "Tap your captured cards to see what you still need",
+   "New sideways layout that uses the whole screen",
    "Season dots sit below the card",
    "Poetry and Purple stay in the same spot",
    "Clearer Learn highlight",
@@ -1626,9 +1703,9 @@ const UPDATES=[["Week of December 28",[
   "No more getting stuck after looking at the board"]]]]];
 const bullets=list=>`<ul>${list.map(x=>typeof x==="string"?`<li>${x}</li>`:`<li><b>${x[0]}</b>${bullets(x[1])}</li>`).join("")}</ul>`;
 function updatesPage(){
- draw(`<h1>Updates</h1>`+UPDATES.map(([week,groups])=>`<h2>${week}</h2><div class="news">${groups.map(([name,list])=>`<h3>${name}</h3>${bullets(list)}`).join("")}</div>`).join(""),"close");
+ draw(`<h1>Updates</h1>`+UPDATES.map(([week,groups])=>`<h2>${week}</h2><div class="news">${groups.map(([name,list])=>`<h3>${name}</h3>${bullets(list)}`).join("")}</div>`).join(""),root);
 }
-const PAGES={updates:updatesPage,history:historyPage,ladder:ladderPage,collection:collectionPage,daily:dailyPage,stats:statsPage,close:closePage};
+const PAGES={updates:updatesPage,new:()=>{closePage();if(!dlg.open)chooseGame()},history:historyPage,ladder:ladderPage,collection:collectionPage,daily:dailyPage,stats:statsPage,close:closePage};
 function playLadder(i){page().hidden=true;token++;newGame(6,false,{opp:i,level:OPP[i].level})}
 function playDaily(n){
  page().hidden=true;const run=store(runKey(n),null);
@@ -1638,11 +1715,12 @@ function playDaily(n){
 }
 page().addEventListener?.("click",async e=>{
  const b=e.target.closest("button");if(!b||b.disabled)return;const d=b.dataset;
- if(d.go){if(d.go==="collection")colBack="ladder";return PAGES[d.go]()}
+ if(d.go){if(["collection","daily","stats"].includes(d.go)&&!b.classList.contains("bk")&&b.closest(".nav"))nav="ladder";return PAGES[d.go]()}
  if(d.play!=null)return playLadder(+d.play);
  if(d.daily)return playDaily(+d.daily);
  if(d.len){statLen=+d.len;return statsPage()}
  if(d.tab){colTab=d.tab;return collectionPage()}
+ if(d.side!==undefined){keep(PICK,{...picks(),side:d.side});look();window.relayout?.();return redraw()}
  if(d.fx){const off={...picks().off};off[d.fx]=!off[d.fx];keep(PICK,{...picks(),off});if(!off[d.fx])play(d.fx,d.fx);return redraw()}
  if(d.pick){const[k,v]=d.pick.split(":");keep(PICK,{...picks(),[k]:v});look();
   if(k==="win")play(v,"");
@@ -1656,9 +1734,9 @@ function boot(){let m;try{m=localStorage.getItem(MK)}catch(e){}if(m==="daily"){c
 boot();
 </script><script>{const side=matchMedia("(pointer:coarse) and (orientation:landscape) and (max-height:500px)"),up=matchMedia("(pointer:coarse) and (orientation:portrait) and (max-width:600px)"),$=i=>document.getElementById(i),
 put=()=>{const s=$("season"),o=$("ohand"),m=document.querySelector("main"),h=document.querySelector("header"),t=document.querySelector(".table"),sp=h.querySelector(".sp");
-if(side.matches){m.prepend(s);h.insertBefore(o,sp)}else{m.prepend(o);if(up.matches)t.prepend(s);else h.insertBefore(s,sp)}},
+if(side.matches){if(picks().side==="stack"){t.prepend(s);h.insertBefore(o,sp)}else{m.prepend(s);m.append(o)}}else{m.prepend(o);if(up.matches)t.prepend(s);else h.insertBefore(s,sp)}},
 turn=()=>{put();if(G){G.slots=[];render()}};
-side.addEventListener("change",turn);up.addEventListener("change",turn);put();addEventListener("orientationchange",()=>setTimeout(()=>scrollTo(0,0),300))}// phones hang on to an old copy after an update, so look for a newer one on opening and on coming back
+window.relayout=()=>{if(side.matches)turn()};const notch=()=>{const a=window.orientation;document.documentElement.setAttribute("data-notch",a===90?"left":a===-90?"right":"")};notch();addEventListener("orientationchange",notch);side.addEventListener("change",turn);up.addEventListener("change",turn);put();addEventListener("orientationchange",()=>setTimeout(()=>scrollTo(0,0),300))}// phones hang on to an old copy after an update, so look for a newer one on opening and on coming back
 async function fresher(){
  if(!/^http/.test(location.protocol))return;
  try{const r=await fetch(location.pathname,{method:"HEAD",cache:"no-store"}),t=Date.parse(r.headers.get("last-modified"));
