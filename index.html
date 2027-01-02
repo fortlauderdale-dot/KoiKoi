@@ -187,7 +187,7 @@ header #round{flex:0 0 auto;line-height:38px}
 .set>div.info:first-child b{display:flex;justify-content:space-between;align-items:center;gap:6px}.set b span{flex:none}
 #coach.help p+p{margin-top:3px;opacity:.85}
 .table #drawn{align-self:stretch;justify-content:center;position:relative}
-#drawn .card.mid:not(.back){position:absolute;left:0;bottom:0;z-index:2}
+#drawn .card.mid:not(.back){position:absolute;left:50%;top:50%;z-index:8;transform:translate(-50%,-52%) rotate(5deg);box-shadow:0 0 0 3px #f2c14e,0 8px 18px #000d}
 .subline .no{text-decoration:line-through;text-decoration-color:#ff4d3d;text-decoration-thickness:1px}
 .ng{text-align:center}.ng .top{position:relative;margin:-4px 0 10px}
 .ng .x{position:absolute;right:-4px;top:-4px;width:32px;height:32px;padding:0;border-radius:50%;font-size:20px;line-height:1;z-index:2}
@@ -1670,6 +1670,7 @@ const UPDATES=[["Week of December 28",[
    "Cards you win line up in the same order every time",
    "Captured cards fill the screen and land smoothly"]],
   ["Screen",[
+   "A flipped card with two choices sits on the deck",
    "A new deal puts the board in month order",
    "Back takes you to the screen you came from",
    "Choose your sideways layout in Collection, under Rewards",
