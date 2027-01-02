@@ -354,6 +354,7 @@ html[data-side=stack] #coach.help{margin:0}
 #coach.help{height:34px!important;min-height:34px!important;padding:3px 8px}#coach.help p{font-size:11px;line-height:13px;margin:0}
 html:not([data-side=stack]) body:has(#field>:nth-child(13)){--f:39px}html:not([data-side=stack]) body:has(#field>:nth-child(13)) .table .card .face{width:31px}
 }
+#status.pick.pick{background:#f2c14e!important;color:#1b1b1b!important;font-weight:800;border-radius:999px;padding:0 16px!important;width:max-content;max-width:100%;margin-left:auto!important;margin-right:auto!important;justify-content:center}
 /* upright phone: captured cards in two rows of boxes, sized to fill the leftover height */
 @media (pointer:coarse) and (orientation:portrait) and (max-width:600px){
 body{--ph:clamp(35px,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 500px)/4),58px);--pw:calc(var(--ph)*.62)}
@@ -766,7 +767,7 @@ function finishTurn(p){
  if(m.length===2&&p===0){G.pending=card;G.drawn=card;save();return askDraw()}
  endDraw(p,card,m.length===2?bestOf(m):undefined);
 }
-function askDraw(){busy=true;choose={ids:matches(G.pending),card:G.pending};G.msg="Tap the card you want to take.";render()}
+function askDraw(){busy=true;choose={ids:matches(G.pending),card:G.pending};G.msg="Match! Select the card you want.";render()}
 async function endDraw(p,card,pick){
  const t=token,d=$("drawn"),shown=G.drawn!==null,n=d.children&&d.children[shown?1:0];
  let from=document.body&&n?rect(n):null;
@@ -1054,7 +1055,7 @@ function clickHand(id){
  if(busy||G.turn!==0||G.over)return;
  const m=matches(id);
  if(sel===id){if(m.length!==2)playHuman(id);return}
- sel=id;G.msg=m.length===2?"Click the field card you want.":m.length?"Click again to take.":"No match. Click again to put it on the field.";render();
+ sel=id;G.msg=m.length===2?"Match! Select the card you want.":m.length?"Click again to take.":"No match. Click again to put it on the field.";render();
 }
 function clickField(id){
  if(choose){if(choose.ids.includes(id)){const c=choose.card;choose=null;endDraw(0,c,id)}return}
@@ -1171,6 +1172,7 @@ function render(){
  $("status").textContent=G.msg;
  const mine=G.turn===0&&!busy&&!G.over;
  $("status").className=mine?"":G.tone||"";
+ if(/^Match!/.test(G.msg))$("status").className="pick";
 
  $("field").parentNode?.classList.toggle("cpu",G.turn===1&&!G.over);
  $("field").parentNode?.classList.toggle("you",G.turn===0&&!G.over);
