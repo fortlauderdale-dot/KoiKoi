@@ -56,7 +56,6 @@ main{max-width:1180px;margin:0 auto;padding:0 20px 24px}
 .card.red{box-shadow:0 0 0 4px #ff6b5e,0 0 18px 6px #ff6b5e}
 .badge{position:fixed;z-index:9;pointer-events:none;background:var(--gold);color:var(--line);font-weight:700;font-size:17px;padding:2px 12px;border-radius:20px;transform:translate(-50%,-100%);white-space:nowrap}
 .badge.cpu{background:#ff6b5e;color:#fff}
-.table.cpu{box-shadow:inset 0 0 0 3px #ff6b5e}.table.you{box-shadow:inset 0 0 0 3px #4da3ff}
 #status.you{color:var(--gold);font-weight:700}#status.cpu{color:#ff9a90;font-weight:700}
 .set{padding:6px 0;border-bottom:1px solid #0002}.set>div:first-child{display:flex;justify-content:space-between;gap:16px}
 .set small{display:block;font-size:12px}.pics{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}.pics .face{width:32px;height:51px}
@@ -355,6 +354,12 @@ html[data-side=stack] #coach.help{margin:0}
 html:not([data-side=stack]) body:has(#field>:nth-child(13)){--f:39px}html:not([data-side=stack]) body:has(#field>:nth-child(13)) .table .card .face{width:31px}
 }
 #status.pick.pick{background:#f2c14e!important;color:#1b1b1b!important;font-weight:800;border-radius:999px;padding:0 16px!important;width:max-content;max-width:100%;margin-left:auto!important;margin-right:auto!important;justify-content:center}
+.betrow{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 2px;font-size:19px;font-weight:700}.betrow b{min-width:24px;text-align:center;font-size:22px;font-weight:900}.betrow span:first-child{margin-right:14px}.betrow button{width:36px;min-width:36px;height:36px;padding:0;font-size:22px;line-height:1;flex:none}
+.ng .by{display:block;margin-top:2px;font-size:12px;opacity:.65}
+dialog.mid{text-align:center}dialog.mid .row{justify-content:center}
+.purse{font-weight:800;color:var(--gold);font-size:18px;margin:2px 0 8px}
+.sw button.buy{opacity:.55;position:relative}.sw button.buy:not(:disabled){opacity:1}.sw button.buy span{display:inline-block;background:#000b;color:#fff;border-radius:8px;padding:1px 5px;font-size:11px;font-weight:700}
+.pick2 button.buy:not(:disabled){border-style:solid;border-color:var(--gold)}
 /* upright phone: captured cards in two rows of boxes, sized to fill the leftover height */
 @media (pointer:coarse) and (orientation:portrait) and (max-width:600px){
 body{--ph:clamp(35px,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 500px)/4),58px);--pw:calc(var(--ph)*.62)}
@@ -494,7 +499,7 @@ main{padding-bottom:0}
 </head><body>
 <div id="page" hidden></div>
 <header><b id="round"></b><span id="score"></span><span id="season" hidden></span><span class="sp"></span>
-<button id="bSound" aria-label="Sound on">Sound</button><button id="bLearn">Learn</button><button id="bYaku">Points</button><button id="bLog" hidden>Log</button><button id="bCol">Collection</button><button id="bNew">New game</button></header>
+<button id="bSound" aria-label="Sound on">Sound</button><button id="bLearn">Learn</button><button id="bYaku">Points</button><button id="bLog" hidden>Log</button><button id="bCol">Collection</button><button id="bNew">Home</button></header>
 <main>
 <div class="zone row" id="ohand"></div>
 <div class="zone pile" id="ocap"></div>
@@ -559,6 +564,7 @@ const recordTable=()=>`<table class="rec"><tr><th></th><th>Points</th><th>Wins</
 function bank(){
  if(G.learn||!G.over||G.round!==rounds()||G.counted)return;
  G.counted=true;const d=G.scores[0]-G.scores[1],r=records[G.level??1];life+=d;finished(d);
+ G.paid=G.daily?earn(5):G.opp!=null?(d>0?earn(5):null):G.bet?earn(G.bet*Math.max(-CAP,Math.min(CAP,d))):null;payGoals();
  if(G.opp==null&&!G.daily){r.net+=d;r[d>0?"w":d<0?"l":"t"]++}
  try{localStorage.setItem(RK,JSON.stringify(records))}catch(e){}
  try{localStorage.setItem(LK,String(life))}catch(e){}
@@ -567,23 +573,28 @@ function bank(){
 function chooseGame(){
  if(G.learn)return modal("Start practice over?","",[["Cancel",resume],["Start over",()=>{token++;newGame(3,true)},true]],true);
  const fan=[0,8,40,28,44].map((i,k)=>face(CARDS[i]).replace('style="',`style="transform:rotate(${(k-2)*9}deg);`)).join("");
- modal("",`<div class="ng"><div class="top"><button class="x" id="bX" aria-label="Close">×</button><div class="fan">${fan}</div><h3>New Game</h3></div>`+
+ modal("",`<div class="ng"><div class="top"><button class="x" id="bX" aria-label="Close">×</button><div class="fan">${fan}</div><h3>KoiKoi</h3><small class="by">Game by Drew</small></div>`+
   `<p>Lifetime points: <b>${signed(life)}</b></p><p class="lab">Difficulty</p><div class="pick"><button id="bPractice">Practice</button>${LEVELS.map((n,i)=>`<button id="lv${i}"${i===level?' class="go"':""}>${n}</button>`).join("")}</div>`+
-  `<p class="lab">Rounds</p><div class="pick rounds">${[3,6,9,12].map(n=>`<button id="r${n}"${n===6?' class="go"':""}>${n}</button>`).join("")}</div><button id="bStart">Start</button><div class="more"><button id="pLadder">Ladder</button><button id="pCollection">Collection</button><button id="pDaily">Daily challenge</button><button id="pStats">Stats</button><button id="pUpdates">Updates</button></div></div>`,[],true);
+  `<p class="lab">Rounds</p><div class="pick rounds">${[3,6,9,12].map(n=>`<button id="r${n}"${n===6?' class="go"':""}>${n}</button>`).join("")}</div><div class="betrow"><span>Coins <b>${wallet().c}</b></span><span>Bet</span><button id="bLess" aria-label="Bet less">−</button><b id="bAmt"></b><button id="bMore" aria-label="Bet more">+</button></div><button id="bStart">Start</button><div class="more"><button id="pLadder">Ladder</button><button id="pCollection">Collection</button><button id="pDaily">Daily challenge</button><button id="pStats">Stats</button><button id="pUpdates">Updates</button></div></div>`,[],true);
  dlg.querySelector("h2").hidden=true;
  const on=(id,fn)=>{const b=$(id);if(b)b.onclick=fn};
  on("bX",()=>{dlg.close();resume()});
  for(const[id,f]of[["pLadder",ladderPage],["pCollection",collectionPage],["pDaily",dailyPage],["pStats",statsPage],["pUpdates",updatesPage]])on(id,()=>openPage(f,"new"));
  // picking only selects; Start begins the game
- let total=6,practice=false;
- const show=()=>{$("bPractice").className=practice?"go":"";LEVELS.forEach((_,j)=>$("lv"+j).className=!practice&&j===level?"go":"");
+ let total=6,practice=false,bet=+store("koikoi-bet",1)||1;
+ const coins=wallet().c,top=()=>Math.max(1,Math.min(BETMAX[level],coins));
+ if(!coins)level=0;
+ const show=()=>{bet=Math.max(1,Math.min(bet,top()));$("bAmt").textContent=practice?"-":bet;$("bLess").disabled=practice||bet<=1;$("bMore").disabled=practice||bet>=top();
+  LEVELS.forEach((_,j)=>{$("lv"+j).disabled=j>0&&!coins});$("bPractice").className=practice?"go":"";LEVELS.forEach((_,j)=>$("lv"+j).className=!practice&&j===level?"go":"");
   [3,6,9,12].forEach(n=>{const b=$("r"+n);b.className=!practice&&n===total?"go":"";b.disabled=practice})};
  on("bPractice",()=>{practice=true;show()});
  [3,6,9,12].forEach(n=>on("r"+n,()=>{total=n;show()}));
  LEVELS.forEach((n,i)=>on("lv"+i,()=>{practice=false;level=i;try{localStorage.setItem("koikoi-level",i)}catch(e){}show()}));
- on("bStart",()=>{dlg.close();if(practice)return switchMode(true);token++;newGame(total)});
+ on("bLess",()=>{bet--;show()});on("bMore",()=>{bet++;show()});
+ on("bStart",()=>{dlg.close();if(practice)return switchMode(true);keep("koikoi-bet",bet);sureQuit(()=>{token++;newGame(total,false,{bet})})});
+ show();
 }
-function newGame(total=6,learn=false,extra={}){clearFx();copied=null;try{localStorage.removeItem(CK);if(!extra.daily)localStorage.setItem(MK,learn?"learn":"")}catch(e){}G={round:1,total,learn,level,scores:[0,0],dealer:0,log:[],results:[],...extra};deal()}
+function newGame(total=6,learn=false,extra={}){const q=!learn&&!extra.daily&&staked();if(q){earn(-quitCost(q));q.bet=0}clearFx();copied=null;try{localStorage.removeItem(CK);if(!extra.daily)localStorage.setItem(MK,learn?"learn":"")}catch(e){}G={round:1,total,learn,level,scores:[0,0],dealer:0,log:[],results:[],...extra};deal()}
 function deal(){
  const rnd=G.daily?seeded(`${G.daily}${G.total===3?"":"x"+G.total}-${G.round}`):Math.random;
  let d;do{d=[...Array(48).keys()];for(let i=47;i;i--){const j=rnd()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
@@ -1118,11 +1129,11 @@ function subline(t,list,waiting,other){
 function zoom(title,list,t,cap,other){
  if(!list.length)return;
  const z=$("zoom"),panel=document.createElement("div"),head=document.createElement("h3");
- head.textContent=title;panel.append(head);
+ head.textContent=title+({C:" · 1 pt at 10, then +1",R:" · 1 pt at 5, then +1",A:" · 1 pt at 5, then +1"}[t]||"");panel.append(head);
  const shown=new Set(),row=(label,ids)=>{
   const h=document.createElement("h4"),cards=document.createElement("div");
   ids.forEach(i=>{shown.add(i);cards.append(el(i,cap.includes(i)?"":other.includes(i)?"miss gone":"miss"))});
-  if(label){h.textContent=`${label} ${ids.filter(i=>cap.includes(i)).length}/${ids.length}`;panel.append(h)}
+  if(label){h.textContent=`${label} ${ids.filter(i=>cap.includes(i)).length}/${ids.length} · 5 pts`;panel.append(h)}
   panel.append(cards)};
  // a set shows up once you hold one of its cards from this box, with the ones still missing faded
  const set=(label,names)=>{const ids=names.flatMap(n=>CARDS.filter(c=>c.name===n).map(c=>c.id)).sort(shelf);if(ids.some(i=>list.includes(i)))row(label,ids)};
@@ -1130,7 +1141,7 @@ function zoom(title,list,t,cap,other){
  // rows and cards follow the same order as the captured boxes
  const viewing=()=>{set("Moon viewing",["Moon","Sake cup"]);set("Flower viewing",["Curtain","Sake cup"])};
  if(t==="A"){viewing();set("Boar, deer, butterflies",["Boar","Deer","Butterflies"])}
- if(t==="B"){set("",["Moon","Curtain","Crane","Phoenix","Rain man"]);viewing()}
+ if(t==="B"){const h=document.createElement("h4");h.textContent="3 = 5 pts · 4 = 8 (7 with Rain) · 5 = 10";panel.append(h);set("",["Moon","Curtain","Crane","Phoenix","Rain man"]);viewing()}
  const rest=list.filter(i=>!shown.has(i));
  if(rest.length)row("",rest);
  z.replaceChildren(panel);z.hidden=false;
@@ -1367,7 +1378,7 @@ const dlg=$("dlg");let locked=false;
 dlg.addEventListener("cancel",e=>{if(locked)e.preventDefault()});
 function modal(title,body,buttons,lock){
  if(dlg.open)dlg.close();locked=!!lock;back=null;
- dlg.innerHTML=`<h2>${title}</h2><div>${body}</div><div class="row"></div>`;
+ dlg.classList?.remove("mid");dlg.innerHTML=`<h2>${title}</h2><div>${body}</div><div class="row"></div>`;
  for(const[t,fn,go]of buttons){const b=document.createElement("button");b.textContent=t;if(go)b.className="go";b.onclick=()=>{dlg.close();fn&&fn()};dlg.lastChild.append(b)}
  dlg.showModal();
  dlg.tabIndex=-1;dlg.focus?.();dlg.scrollTop=0;
@@ -1388,8 +1399,8 @@ function askKoi(){
 }
 function showResult(){
  const r=G.result,last=G.round===rounds(),[a,b]=G.scores;
- const nextName=last?(G.learn?"Play for real":G.daily?"Daily challenge":G.opp!=null?"Ladder":"New game"):"Next round";
- modal(r.winner===null?"Draw":`${who(r.winner)} Won ${r.pts}!`,r.text+(last?`<p><b>${a===b?"Tied game":a>b?"You win the game":`${who(1)} wins the game`}, ${a} to ${b}.</b></p>`:""),
+ const nextName=last?(G.learn?"Play for real":G.daily?"Daily challenge":G.opp!=null?"Ladder":"Home"):"Next round";
+ modal(r.winner===null?"Draw":`${who(r.winner)} Won ${r.pts}!`,r.text+(last?`<p><b>${a===b?"Tied game":a>b?"You win the game":`${who(1)} wins the game`}, ${a} to ${b}.</b></p>`:"")+(last&&G.paid?`<p class="sum"><b>${G.paid>0?"You won":"You lost"} ${Math.abs(G.paid)} coins</b></p>`:""),
   [["Look at table",()=>lookBoard(()=>{const s=$("status");const n=document.createElement("button");n.textContent=nextName;n.className="go";n.onclick=advance;s.textContent=(r.winner===null?"Draw. ":`${who(r.winner)} won ${r.pts}. `);s.append(n)})],[nextName,advance,true]],true);
 }
 function advance(){
@@ -1492,7 +1503,7 @@ const DW="daily challenge wins";
 const dailyWins=()=>Object.values(store(DAY,{})).filter(x=>x.d>0).length;
 const ADV="Advanced wins";
 const advWins=()=>records[2]?.w||0;
-const owned=i=>i===null||(Array.isArray(i)?(i[0]===PTS?scored():i[0]===WIN?bigWin():i[0]===DW?dailyWins():i[0]===ADV?advWins():store(STA,{}).sets?.[i[0]]?.n||0)>=i[1]:ladder().w[i]>=NEED[i]);
+const owned=i=>i===null||(Array.isArray(i)&&i[0]==="shop"?!!store("koikoi-coins",{}).own?.includes(i[1]):Array.isArray(i)?(i[0]===PTS?scored():i[0]===WIN?bigWin():i[0]===DW?dailyWins():i[0]===ADV?advWins():store(STA,{}).sets?.[i[0]]?.n||0)>=i[1]:ladder().w[i]>=NEED[i]);
 const DECKS=[["classic","Classic",null],["clay","Clay",[PTS,1000]],["glitter","Glitter",[WIN,100]],["night","Night sky",[DW,10]],["lacquer","Lacquer",[ADV,10]],["pearl","Pearl",[PTS,2500]]];
 const chosen=(list,id)=>list.find(x=>x[0]===id&&owned(x[2]))||list[0];
 // [id, name, how it is earned, value]
@@ -1503,7 +1514,7 @@ const TITLES=[["","None",null],["junk","Junk Collector",["Junk",75]],["poet","Po
 // each set has its own effect, played when you make it
 const SETFX=[["Junk",50],["Variety",15],["Ribbons",20],["Boar, deer, butterflies",10],["Moon viewing",10],["Flower viewing",10],["Purple Ribbons",10],["Poetry Ribbons",10],["Three brights",10],["Rainy four brights",3],["Four brights",5],["Five brights",1],["Season",10]].map(([n,c])=>[n,n,[n,c]]);
 const title=()=>{const t=chosen(TITLES,picks().title);return t[0]?t[1]:""};
-const needText=i=>Array.isArray(i)?`${i[1]} ${i[0]}`:`${NEED[i]} wins vs ${OPP[i].name}`;
+const needText=i=>Array.isArray(i)&&i[0]==="shop"?`${i[2]} coins`:Array.isArray(i)?`${i[1]} ${i[0]}`:`${NEED[i]} wins vs ${OPP[i].name}`;
 function look(){
  const p=picks(),r=document.documentElement;if(!r?.style?.setProperty)return;
  r.setAttribute("data-deck",chosen(DECKS,p.deck)[0]);
@@ -1606,28 +1617,30 @@ function ladderPage(){
 let colTab="goals";
 $("bCol").onclick=()=>openPage(collectionPage);
 function collectionPage(){
- const sets=store(STA,{}).sets||{},p=picks();let cleared=0,total=0;
+ payGoals();const sets=store(STA,{}).sets||{},p=picks(),coins=wallet().c;let cleared=0,total=0;
+ const buy=(x,style="")=>x[2]?.[0]==="shop"?`<button class="buy" data-buy="${x[2][1]}" data-cost="${x[2][2]}"${coins<x[2][2]?" disabled":""}${style}>`:"";
  const prizes=[...BACKS.map(x=>[x,"card back"]),...EDGES.map(x=>[x,"border"]),...WINS.map(x=>[x,"win effect"]),...BUBBLES.map(x=>[x,"bubble"]),...TITLES.map(x=>[x,"title"]),...SETFX.map(x=>[x,"effect"]),...DECKS.map(x=>[x,"card deck"])];
  const cells=SETS.map(n=>{
   const have=sets[n]?.n||0,g=goalsFor(n),done=g.filter(x=>have>=x).length,next=g[done];cleared+=done;total+=g.length;
-  const prize=prizes.filter(([x])=>Array.isArray(x[2])&&x[2][0]===n&&have<x[2][1]).sort((a,b)=>a[0][2][1]-b[0][2][1])[0];
-  // one number per card: the next prize, or the next star once the prizes are won
-  const goal=prize?prize[0][2][1]:next;
-  return `<div class="set2${done?" got":""}"><b>${n}</b>${goal?`${have} / ${goal}`:`${have} · All cleared`}<i><u style="width:${goal?Math.min(100,have/goal*100):100}%"></u></i><span class="stars">${"★".repeat(done)}${"☆".repeat(g.length-done)}</span>${prize?`<em>${prize[1]==="effect"?"Set effect":`${prize[0][1]} ${prize[1]}`}</em>`:""}</div>`}).join("");
+  // the next thing to reach: a star pays coins, and some counts also give a title
+  const prize=TITLES.filter(x=>Array.isArray(x[2])&&x[2][0]===n&&have<x[2][1]).sort((a,b)=>a[2][1]-b[2][1])[0];
+  const goal=Math.min(next||Infinity,prize?prize[2][1]:Infinity),open=goal<Infinity;
+  const wins=[goal===next?`${STAR[done]} coins`:"",prize&&goal===prize[2][1]?`${prize[1]} title`:""].filter(Boolean).join(" + ");
+  return `<div class="set2${done?" got":""}"><b>${n}</b>${open?`${have} / ${goal}`:`${have} · All cleared`}<i><u style="width:${open?Math.min(100,have/goal*100):100}%"></u></i><span class="stars">${"★".repeat(done)}${"☆".repeat(g.length-done)}</span>${open?`<em>Win ${wins}</em>`:""}</div>`}).join("");
  const pts=scored(),ptDone=PTGOALS.filter(x=>pts>=x).length,ptGoal=PTGOALS[ptDone];cleared+=ptDone;total+=PTGOALS.length;
- const ptCell=`<div class="set2${ptDone?" got":""}"><b>${PTS}</b>${ptGoal?`${pts} / ${pts<1000?1000:2500}`:`${pts} · All cleared`}<i><u style="width:${Math.min(100,pts/(pts<1000?10:25))}%"></u></i><span class="stars">${"★".repeat(ptDone)}${"☆".repeat(PTGOALS.length-ptDone)}</span>${pts<2500?`<em>${pts<1000?"Clay":"Pearl"} card deck</em>`:""}</div>`;
+ const ptCell=`<div class="set2${ptDone?" got":""}"><b>${PTS}</b>${ptGoal?`${pts} / ${ptGoal}`:`${pts} · All cleared`}<i><u style="width:${ptGoal?Math.min(100,pts/ptGoal*100):100}%"></u></i><span class="stars">${"★".repeat(ptDone)}${"☆".repeat(PTGOALS.length-ptDone)}</span>${ptGoal?`<em>Win ${STAR[ptDone]} coins${ptGoal===2500?" + Pearl deck":""}</em>`:""}</div>`;
  const big=bigWin();cleared+=big>=100?1:0;total+=1;
- const bigCell=`<div class="set2${big>=100?" got":""}"><b>Biggest win</b>${big>=100?`${big} · All cleared`:`${big} / 100`}<i><u style="width:${Math.min(100,big)}%"></u></i><span class="stars">${big>=100?"★":"☆"}</span>${big<100?"<em>Glitter card deck</em>":""}</div>`;
+ const bigCell=`<div class="set2${big>=100?" got":""}"><b>Biggest win</b>${big>=100?`${big} · All cleared`:`${big} / 100`}<i><u style="width:${Math.min(100,big)}%"></u></i><span class="stars">${big>=100?"★":"☆"}</span>${big<100?"<em>Win Glitter deck</em>":""}</div>`;
  const dw=dailyWins();cleared+=dw>=10?1:0;total+=1;
- const dwCell=`<div class="set2${dw>=10?" got":""}"><b>Daily challenge wins</b>${dw>=10?`${dw} · All cleared`:`${dw} / 10`}<i><u style="width:${Math.min(100,dw*10)}%"></u></i><span class="stars">${dw>=10?"★":"☆"}</span>${dw<10?"<em>Night sky card deck</em>":""}</div>`;
+ const dwCell=`<div class="set2${dw>=10?" got":""}"><b>Daily challenge wins</b>${dw>=10?`${dw} · All cleared`:`${dw} / 10`}<i><u style="width:${Math.min(100,dw*10)}%"></u></i><span class="stars">${dw>=10?"★":"☆"}</span>${dw<10?"<em>Win 500 coins</em>":""}</div>`;
  const aw=advWins();cleared+=aw>=10?1:0;total+=1;
- const awCell=`<div class="set2${aw>=10?" got":""}"><b>Advanced wins</b>${aw>=10?`${aw} · All cleared`:`${aw} / 10`}<i><u style="width:${Math.min(100,aw*10)}%"></u></i><span class="stars">${aw>=10?"★":"☆"}</span>${aw<10?"<em>Lacquer card deck</em>":""}</div>`;
- const swatch=(list,key,cls,paint)=>`<div class="sw ${cls}">${list.map(x=>owned(x[2])?`<button class="${chosen(list,p[key])[0]===x[0]?"on":""}" style="${paint(x)}" data-pick="${key}:${x[0]}" aria-label="${x[1]}"></button>`:`<button disabled>${needText(x[2])}</button>`).join("")}</div>`;
- const names=(list,key)=>`<div class="pick2">${list.map(x=>owned(x[2])?`<button class="${chosen(list,p[key])[0]===x[0]?"on":""}" data-pick="${key}:${x[0]}">${x[1]}</button>`:`<button disabled>${x[1]}<small>${needText(x[2])}</small></button>`).join("")}</div>`;
- const fx=`<div class="pick2">${SETFX.map(x=>owned(x[2])?`<button class="${p.off?.[x[0]]?"":"on"}" data-fx="${x[0]}">${x[1]}<small>${p.off?.[x[0]]?"Off":"On"}</small></button>`:`<button disabled>${x[1]}<small>${x[2][1]===1?"Make it once":`Make it ${x[2][1]} times`}</small></button>`).join("")}</div>`;
+ const awCell=`<div class="set2${aw>=10?" got":""}"><b>Advanced wins</b>${aw>=10?`${aw} · All cleared`:`${aw} / 10`}<i><u style="width:${Math.min(100,aw*10)}%"></u></i><span class="stars">${aw>=10?"★":"☆"}</span>${aw<10?"<em>Win 500 coins</em>":""}</div>`;
+ const swatch=(list,key,cls,paint)=>`<div class="sw ${cls}">${list.map(x=>owned(x[2])?`<button class="${chosen(list,p[key])[0]===x[0]?"on":""}" style="${paint(x)}" data-pick="${key}:${x[0]}" aria-label="${x[1]}"></button>`:buy(x,` style="${paint(x)}"`)?`${buy(x,` style="${paint(x)}"`)}<span>${x[2][2]}</span></button>`:`<button disabled>${needText(x[2])}</button>`).join("")}</div>`;
+ const names=(list,key)=>`<div class="pick2">${list.map(x=>owned(x[2])?`<button class="${chosen(list,p[key])[0]===x[0]?"on":""}" data-pick="${key}:${x[0]}">${x[1]}</button>`:`${buy(x)||"<button disabled>"}${x[1]}<small>${needText(x[2])}</small></button>`).join("")}</div>`;
+ const fx=`<div class="pick2">${SETFX.map(x=>owned(x[2])?`<button class="${p.off?.[x[0]]?"":"on"}" data-fx="${x[0]}">${x[1]}<small>${p.off?.[x[0]]?"Off":"On"}</small></button>`:`${buy(x)||"<button disabled>"}${x[1]}<small>${needText(x[2])}</small></button>`).join("")}</div>`;
  const rewards=`<h2>Sideways layout</h2><div class="pick2">${[["","Side by side"],["stack","Top and bottom"]].map(([k,n])=>`<button class="${(p.side||"")===k?"on":""}" data-side="${k}">${n}</button>`).join("")}</div><h2>Card decks</h2>${names(DECKS,"deck")}<h2>Set effects</h2>${fx}<h2>Win effects</h2>${names(WINS,"win")}<h2>Koi Koi bubbles</h2>${names(BUBBLES,"bubble")}<h2>Titles</h2>${names(TITLES,"title")}<h2>Card backs</h2>${swatch(BACKS,"back","",x=>`background:${x[3]}`)}<h2>Card borders</h2>${swatch(EDGES,"edge","",x=>`background:#fbf7ec;box-shadow:inset 0 0 0 6px ${x[3]||"#2a2420"}`)}<h2>Table</h2>${swatch(TABLES,"table","tb",x=>`background:${x[5]?x[5].replace(/\),(?=repeating)/g,"),")+",":""}${x[3]}`)}`+
   (owned(4)?`<h2>Song</h2><select id="songPick">${["",...SONGS].map(x=>`<option value="${x}"${(p.song||"")===x?" selected":""}>${x?x.replace("calm","Koi Koi").replace(/-/g," "):"Random"}</option>`).join("")}</select>`:"");
- draw(`<h1>Collection</h1>${title()?`<div class="dimt">${title()}</div>`:""}<div class="pills">${[["goals","Goals"],["rewards","Rewards"]].map(([k,n])=>`<button class="${colTab===k?"go":""}" data-tab="${k}">${n}</button>`).join("")}</div>`+
+ draw(`<h1>Collection</h1>${title()?`<div class="dimt">${title()}</div>`:""}<div class="purse">${coins} coins</div><div class="pills">${[["goals","Goals"],["rewards","Rewards"]].map(([k,n])=>`<button class="${colTab===k?"go":""}" data-tab="${k}">${n}</button>`).join("")}</div>`+
   (colTab==="goals"?`<div class="dimt">${cleared} of ${total} goals cleared</div><div class="two">${ptCell}${bigCell}${dwCell}${awCell}${cells}</div>`:rewards),nav);
  const pickBox=$("songPick");if(pickBox)pickBox.onchange=()=>{keep(PICK,{...picks(),song:pickBox.value})};
 }
@@ -1652,9 +1665,9 @@ function historyPage(){
 let statLen=6;
 function statsPage(){
  const st=store(STA,{}),m=st.m||{},sets=st.sets||{},l=ladder();
- draw(`<div class="stats"><h1>Stats</h1>${title()?`<div class="dimt">${title()}</div>`:""}<div class="pills">${[3,6,9,12].map(n=>`<button class="${n===statLen?"go":""}" data-len="${n}">${n} Rounds</button>`).join("")}</div>`+
-  LEVELS.map((name,i)=>{const x=m[`${i}-${statLen}`];return `<div class="box lv"><b>${name}</b><div class="three"><span>Average Score<b>${x?signed(Math.round(x.sum/x.n*10)/10):"-"}</b></span><span>Highest Score<b>${x?signed(x.high):"-"}</b></span><span>Matches<b>${x?x.n:0}</b></span></div></div>`}).join("")+
-  `<h2>Opponents</h2><div class="foes">`+OPP.map((o,i)=>{const open=i===0||i===OPP.length-1||l.w[i-1]>0||l.w[i]>0;return `<div class="box"><b>${open?o.name:"Locked"}</b><div class="three"><span>Times Lost<b>${l.w[i]}</b></span><span>Largest Win<b>${l.big[i]?signed(l.big[i]):"-"}</b></span></div></div>`}).join("")+
+ draw(`<div class="stats"><h1>Stats</h1>${title()?`<div class="dimt">${title()}</div>`:""}${LEVELS.map((name,i)=>{const r=records[i];return `<div class="box lv"><b>${name}</b><div class="three"><span>Wins<b>${r.w}</b></span><span>Losses<b>${r.l}</b></span><span>Win %<b>${r.w+r.l?Math.round(r.w/(r.w+r.l)*100)+"%":"-"}</b></span></div></div>`}).join("")}<div class="pills">${[3,6,9,12].map(n=>`<button class="${n===statLen?"go":""}" data-len="${n}">${n} Rounds</button>`).join("")}</div>`+
+  LEVELS.map((name,i)=>{const x=m[`${i}-${statLen}`];return `<div class="box lv"><b>${name}</b><div class="three"><span>Avg<b>${x?signed(Math.round(x.sum/x.n*10)/10):"-"}</b></span><span>Best<b>${x?signed(x.high):"-"}</b></span><span>Matches<b>${x?x.n:0}</b></span></div></div>`}).join("")+
+  `<h2>Opponents</h2><div class="foes">`+OPP.map((o,i)=>{const open=i===0||i===OPP.length-1||l.w[i-1]>0||l.w[i]>0;return `<div class="box"><b>${open?o.name:"Locked"}</b><div class="three"><span>Times Lost<b>${l.w[i]}</b></span><span>Best Win<b>${l.big[i]?signed(l.big[i]):"-"}</b></span></div></div>`}).join("")+
   `</div><h2>Times You Made Each Set</h2><div class="cols">${SETS.map(n=>`<div class="ln"><span>${n}</span><b>${sets[n]?.n||0}</b></div>`).join("")}</div></div>`,nav);
 }
 // keeps your place when a pick changes
@@ -1662,6 +1675,20 @@ const redraw=()=>{const y=page().scrollTop;collectionPage();page().scrollTop=y};
 // newest week first. Add a line under its category with every change players can see.
 // An entry is a line of text, or [heading, entries] for a group inside a group
 const UPDATES=[["Week of December 28",[
+ ["Coins",[
+  "Bet coins on each match. Beginner 1, Intermediate up to 5, Advanced up to 10",
+  "Win or lose your bet times the point difference, up to 50 points",
+  "Quitting costs your bet times the points you are down, at least 5 times",
+  "Daily challenges and ladder wins pay 5 coins, and goal stars pay coins",
+  "Buy card backs, borders, tables, effects and bubbles in Collection",
+   "Everything you had already unlocked is still yours"]],
+ ["Screen",[
+  "New game is now called Home",
+  "The card popup shows what each set is worth",
+  "Removed the red and blue outline around the board",
+  "Night sky, Lacquer, Clay and set effects can be bought with coins",
+  "Collection goals show what you win",
+  "Stats show wins, losses and win % for each difficulty"]],
  ["Visual",[
   ["Cards",[
    "New art for all 12 months",
@@ -1709,7 +1736,7 @@ function updatesPage(){
  draw(`<h1>Updates</h1>`+UPDATES.map(([week,groups])=>`<h2>${week}</h2><div class="news">${groups.map(([name,list])=>`<h3>${name}</h3>${bullets(list)}`).join("")}</div>`).join(""),root);
 }
 const PAGES={updates:updatesPage,new:()=>{closePage();if(!dlg.open)chooseGame()},history:historyPage,ladder:ladderPage,collection:collectionPage,daily:dailyPage,stats:statsPage,close:closePage};
-function playLadder(i){page().hidden=true;token++;newGame(6,false,{opp:i,level:OPP[i].level})}
+function playLadder(i){sureQuit(()=>{page().hidden=true;token++;newGame(6,false,{opp:i,level:OPP[i].level})})}
 function playDaily(n){
  page().hidden=true;const run=store(runKey(n),null);
  try{localStorage.setItem(MK,"daily");localStorage.setItem(DLEN,n)}catch(e){}
@@ -1723,6 +1750,8 @@ page().addEventListener?.("click",async e=>{
  if(d.daily)return playDaily(+d.daily);
  if(d.len){statLen=+d.len;return statsPage()}
  if(d.tab){colTab=d.tab;return collectionPage()}
+ if(d.buy){if(!d.sure){b.dataset.sure=1;const t=b.querySelector("small,span");if(t)t.textContent="Tap to buy";return}
+  const w=wallet(),cost=+d.cost;if(w.c<cost)return;w.c-=cost;w.own.push(d.buy);keep(COIN,w);const[k,v]=d.buy.split(":");if(k!=="fx"){keep(PICK,{...picks(),[k]:v});look()}return redraw()}
  if(d.side!==undefined){keep(PICK,{...picks(),side:d.side});look();window.relayout?.();return redraw()}
  if(d.fx){const off={...picks().off};off[d.fx]=!off[d.fx];keep(PICK,{...picks(),off});if(!off[d.fx])play(d.fx,d.fx);return redraw()}
  if(d.pick){const[k,v]=d.pick.split(":");keep(PICK,{...picks(),[k]:v});look();
@@ -1732,6 +1761,24 @@ page().addEventListener?.("click",async e=>{
  if(d.copy){const h=store(DAY,{}),text=`Koi Koi daily challenge ${dayName(d.copy)}\n`+doneOn(h,d.copy).map(n=>{const r=h[dayKey(d.copy,n)];return `${n} rounds: ${signed(r.d)}`}).join("\n")+(title()?`\n${title()}`:"");
   try{await navigator.clipboard.writeText(text);b.textContent="Copied"}catch(x){b.textContent=text}}
 });
+// coins: bet on matches, earn a few from dailies, the ladder and goal stars, spend them in Collection
+const COIN="koikoi-coins",BETMAX=[1,5,10],CAP=50,STAR=[25,50,100,200,300];
+const SHOPS=[["deck",DECKS],["back",BACKS],["edge",EDGES],["win",WINS],["bubble",BUBBLES],["table",TABLES],["fx",SETFX]];
+const price=(kind,x)=>kind==="fx"?(["Junk","Variety","Ribbons"].includes(x[0])?500:1500):kind==="deck"||kind==="win"||x[0]==="gold"&&kind==="edge"?3000:kind==="table"&&!x[5]&&x[0]!=="black-and-gold"?500:1500;
+// ladder prizes, titles, Glitter and Pearl can only be earned
+const forSale=(kind,x)=>Array.isArray(x[2])&&(kind!=="deck"||["clay","night","lacquer"].includes(x[0]));
+const stars=()=>{const sets=store(STA,{}).sets||{},o={};SETS.forEach(n=>o[n]=goalsFor(n).filter(x=>(sets[n]?.n||0)>=x).length);o[PTS]=PTGOALS.filter(x=>scored()>=x).length;o[DW]=dailyWins()>=10?1:0;o[ADV]=advWins()>=10?1:0;return o};
+const wallet=()=>store(COIN,null);
+function earn(n){const w=wallet(),had=w.c;w.c=Math.max(0,had+n);keep(COIN,w);return w.c-had}
+function payGoals(){const w=wallet(),now=stars();let n=0;for(const k in now){for(let i=w.paid[k]||0;i<now[k];i++)n+=k===DW||k===ADV?500:STAR[i]||0;w.paid[k]=Math.max(now[k],w.paid[k]||0)}w.c+=n;keep(COIN,w)}
+// first run: 100 coins, and everything already unlocked stays yours without paying again for old stars
+if(!wallet()){const own=[];SHOPS.forEach(([kind,list])=>list.forEach(x=>{if(forSale(kind,x)&&owned(x[2]))own.push(`${kind}:${x[0]}`)}));keep(COIN,{c:100,own,paid:stars()})}
+SHOPS.forEach(([kind,list])=>list.forEach(x=>{if(forSale(kind,x))x[2]=["shop",`${kind}:${x[0]}`,price(kind,x)]}));
+// the match with coins riding on it, if one is unfinished
+const staked=()=>{const g=G&&!G.daily&&!G.learn?G:store(slot(false),null);return g&&g.bet&&!g.counted&&!(g.over&&g.round===g.total)?g:null};
+const quitCost=g=>Math.min(wallet().c,g.bet*Math.max(5,Math.min(CAP,g.scores[1]-g.scores[0])));
+function sureQuit(go){const g=staked();if(!g)return go();
+ modal("You're in a game",`<p>Starting a new one loses ${quitCost(g)} coins.</p>`,[["Back to my game",()=>{page().hidden=true;load(false)}],["Start new game",go,true]],true);dlg.classList.add("mid")}
 look();
 function boot(){let m;try{m=localStorage.getItem(MK)}catch(e){}if(m==="daily"){const run=store(runKey(store(DLEN,3)),null);if(run&&!(run.over&&run.round===run.total)){G=run;return resumeGame()}m=""}switchMode(m==="learn")}
 boot();
