@@ -345,6 +345,7 @@ header #score{margin-right:0}header #round{line-height:22px}
 html[data-deck="clay"] .face::after{background-image:url(clay-deck.webp)}
 html[data-deck="glitter"] .face::after{background-image:url(glitter-deck.webp)}
 html[data-deck="night"] .face::after{background-image:url(night-deck.webp)}
+html[data-deck="lacquer"] .face::after{background-image:url(lacquer-deck.webp)}
 .card:not(.mini):not(#ohand *){padding:0!important;gap:0!important;justify-content:flex-start!important}
 .card:not(.mini):not(#ohand *) .no,.card:not(.mini):not(#ohand *) .nm{display:none!important}
 .card:not(.mini):not(#ohand *) .mn{display:inline!important}
@@ -1417,8 +1418,10 @@ const WIN="point win";
 const bigWin=()=>{const st=store(STA,{});return Math.max(0,st.big||0,...ladder().big,...Object.values(st.m||{}).map(x=>x.high),...Object.values(store(DAY,{})).map(x=>x.d))};
 const DW="daily challenge wins";
 const dailyWins=()=>Object.values(store(DAY,{})).filter(x=>x.d>0).length;
-const owned=i=>i===null||(Array.isArray(i)?(i[0]===PTS?scored():i[0]===WIN?bigWin():i[0]===DW?dailyWins():store(STA,{}).sets?.[i[0]]?.n||0)>=i[1]:ladder().w[i]>=NEED[i]);
-const DECKS=[["classic","Classic",null],["clay","Clay",[PTS,1000]],["glitter","Glitter",[WIN,100]],["night","Night sky",[DW,10]]];
+const ADV="Advanced wins";
+const advWins=()=>records[2]?.w||0;
+const owned=i=>i===null||(Array.isArray(i)?(i[0]===PTS?scored():i[0]===WIN?bigWin():i[0]===DW?dailyWins():i[0]===ADV?advWins():store(STA,{}).sets?.[i[0]]?.n||0)>=i[1]:ladder().w[i]>=NEED[i]);
+const DECKS=[["classic","Classic",null],["clay","Clay",[PTS,1000]],["glitter","Glitter",[WIN,100]],["night","Night sky",[DW,10]],["lacquer","Lacquer",[ADV,10]]];
 const chosen=(list,id)=>list.find(x=>x[0]===id&&owned(x[2]))||list[0];
 // [id, name, how it is earned, value]
 const EDGES=[["black","Black",null,""],["red","Red",["Poetry Ribbons",10],"#c8372d"],["silver","Silver",["Moon viewing",10],"#c9d1da"],["jade","Jade",["Boar, deer, butterflies",20],"#2f9e77"],["gold","Gold",["Four brights",15],"#f2c14e"]];
@@ -1542,13 +1545,15 @@ function collectionPage(){
  const bigCell=`<div class="set2${big>=100?" got":""}"><b>Biggest win</b>${big>=100?`${big} · All cleared`:`${big} / 100`}<i><u style="width:${Math.min(100,big)}%"></u></i><span class="stars">${big>=100?"★":"☆"}</span>${big<100?"<em>Glitter card deck</em>":""}</div>`;
  const dw=dailyWins();cleared+=dw>=10?1:0;total+=1;
  const dwCell=`<div class="set2${dw>=10?" got":""}"><b>Daily challenge wins</b>${dw>=10?`${dw} · All cleared`:`${dw} / 10`}<i><u style="width:${Math.min(100,dw*10)}%"></u></i><span class="stars">${dw>=10?"★":"☆"}</span>${dw<10?"<em>Night sky card deck</em>":""}</div>`;
+ const aw=advWins();cleared+=aw>=10?1:0;total+=1;
+ const awCell=`<div class="set2${aw>=10?" got":""}"><b>Advanced wins</b>${aw>=10?`${aw} · All cleared`:`${aw} / 10`}<i><u style="width:${Math.min(100,aw*10)}%"></u></i><span class="stars">${aw>=10?"★":"☆"}</span>${aw<10?"<em>Lacquer card deck</em>":""}</div>`;
  const swatch=(list,key,cls,paint)=>`<div class="sw ${cls}">${list.map(x=>owned(x[2])?`<button class="${chosen(list,p[key])[0]===x[0]?"on":""}" style="${paint(x)}" data-pick="${key}:${x[0]}" aria-label="${x[1]}"></button>`:`<button disabled>${needText(x[2])}</button>`).join("")}</div>`;
  const names=(list,key)=>`<div class="pick2">${list.map(x=>owned(x[2])?`<button class="${chosen(list,p[key])[0]===x[0]?"on":""}" data-pick="${key}:${x[0]}">${x[1]}</button>`:`<button disabled>${x[1]}<small>${needText(x[2])}</small></button>`).join("")}</div>`;
  const fx=`<div class="pick2">${SETFX.map(x=>owned(x[2])?`<button class="${p.off?.[x[0]]?"":"on"}" data-fx="${x[0]}">${x[1]}<small>${p.off?.[x[0]]?"Off":"On"}</small></button>`:`<button disabled>${x[1]}<small>${x[2][1]===1?"Make it once":`Make it ${x[2][1]} times`}</small></button>`).join("")}</div>`;
  const rewards=`<h2>Card decks</h2>${names(DECKS,"deck")}<h2>Set effects</h2>${fx}<h2>Win effects</h2>${names(WINS,"win")}<h2>Koi Koi bubbles</h2>${names(BUBBLES,"bubble")}<h2>Titles</h2>${names(TITLES,"title")}<h2>Card backs</h2>${swatch(BACKS,"back","",x=>`background:${x[3]}`)}<h2>Card borders</h2>${swatch(EDGES,"edge","",x=>`background:#fbf7ec;box-shadow:inset 0 0 0 6px ${x[3]||"#2a2420"}`)}<h2>Table</h2>${swatch(TABLES,"table","tb",x=>`background:${x[5]?x[5].replace(/\),(?=repeating)/g,"),")+",":""}${x[3]}`)}`+
   (owned(4)?`<h2>Song</h2><select id="songPick">${["",...SONGS].map(x=>`<option value="${x}"${(p.song||"")===x?" selected":""}>${x?x.replace("calm","Koi Koi").replace(/-/g," "):"Random"}</option>`).join("")}</select>`:"");
  draw(`<h1>Collection</h1>${title()?`<div class="dimt">${title()}</div>`:""}<div class="pills">${[["goals","Goals"],["rewards","Rewards"]].map(([k,n])=>`<button class="${colTab===k?"go":""}" data-tab="${k}">${n}</button>`).join("")}</div>`+
-  (colTab==="goals"?`<div class="dimt">${cleared} of ${total} goals cleared</div><div class="two">${ptCell}${bigCell}${dwCell}${cells}</div>`:rewards),colBack);
+  (colTab==="goals"?`<div class="dimt">${cleared} of ${total} goals cleared</div><div class="two">${ptCell}${bigCell}${dwCell}${awCell}${cells}</div>`:rewards),colBack);
  const pickBox=$("songPick");if(pickBox)pickBox.onchange=()=>{keep(PICK,{...picks(),song:pickBox.value})};
 }
 const doneOn=(h,t)=>DAILIES.filter(n=>h[dayKey(t,n)]);
@@ -1609,7 +1614,8 @@ const UPDATES=[["Week of December 28",[
   "Koi Koi bubbles, titles, card backs, borders and tables",
   "Clay card deck, won by scoring 1,000 lifetime points",
   "Glitter card deck, won by winning a match by 100 points",
-  "Night sky card deck, won with 10 daily challenge wins"]],
+  "Night sky card deck, won with 10 daily challenge wins",
+  "Lacquer card deck, won with 10 Advanced match wins"]],
  ["Stats",[
   "Stats page that fits on one screen"]],
  ["Fixes",[
